@@ -1,0 +1,515 @@
+{
+ "description": "Power substations mapped in OpenStreetMap for the Chandigarh tricity. Locations are real; capacities and loads used by the simulator are NOT from this file (they are simulated).",
+ "source": {
+  "name": "OpenStreetMap via Overpass API",
+  "url": "https://www.openstreetmap.org/copyright",
+  "license": "ODbL 1.0 — © OpenStreetMap contributors",
+  "query": "[out:json][timeout:60];nwr[\"power\"=\"substation\"](30.62,76.65,30.8,76.92);out center tags;"
+ },
+ "bbox": {
+  "south": 30.62,
+  "west": 76.65,
+  "north": 30.8,
+  "east": 76.92
+ },
+ "fetched_at": "2026-12-05T16:57:38+00:00",
+ "count": 50,
+ "substations": [
+  {
+   "osm_id": "way/1066679796",
+   "name": "66 KV Substation, Sector 5",
+   "operator": "HVPNL",
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.700119,
+   "longitude": 76.860142
+  },
+  {
+   "osm_id": "way/1135863760",
+   "name": "Haryana Vidyut Prasaran Nigam 66KV Substation",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.692947,
+   "longitude": 76.881837
+  },
+  {
+   "osm_id": "way/122030565",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.70499,
+   "longitude": 76.688565
+  },
+  {
+   "osm_id": "way/122030568",
+   "name": "Mohali",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    220.0,
+    66.0
+   ],
+   "latitude": 30.721606,
+   "longitude": 76.697145
+  },
+  {
+   "osm_id": "way/122030585",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.705975,
+   "longitude": 76.661588
+  },
+  {
+   "osm_id": "way/129029794",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.70678,
+   "longitude": 76.699128
+  },
+  {
+   "osm_id": "way/129029795",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.712391,
+   "longitude": 76.699779
+  },
+  {
+   "osm_id": "way/129142216",
+   "name": "Sector-52",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.713584,
+   "longitude": 76.742198
+  },
+  {
+   "osm_id": "way/129450532",
+   "name": "Industrial Area Phase-II",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.695288,
+   "longitude": 76.790533
+  },
+  {
+   "osm_id": "way/129479498",
+   "name": "BBMB",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.714493,
+   "longitude": 76.813198
+  },
+  {
+   "osm_id": "way/129479499",
+   "name": "Kishangarh Chandigarh",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    220.0
+   ],
+   "latitude": 30.726673,
+   "longitude": 76.834626
+  },
+  {
+   "osm_id": "way/129479507",
+   "name": "Industrial Area Phase-I",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.69884,
+   "longitude": 76.803092
+  },
+  {
+   "osm_id": "way/129774497",
+   "name": "Sector 17",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.737541,
+   "longitude": 76.782491
+  },
+  {
+   "osm_id": "way/129779695",
+   "name": "Civil Secretariat Power station",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.76409,
+   "longitude": 76.802783
+  },
+  {
+   "osm_id": "way/129857655",
+   "name": "Sector-12",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.768494,
+   "longitude": 76.770021
+  },
+  {
+   "osm_id": "way/129875777",
+   "name": "Sector 1 Substation",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.703178,
+   "longitude": 76.864618
+  },
+  {
+   "osm_id": "way/129885042",
+   "name": "Sector 15 (IA)",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.680155,
+   "longitude": 76.83668
+  },
+  {
+   "osm_id": "way/129885043",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.647842,
+   "longitude": 76.799583
+  },
+  {
+   "osm_id": "way/130302053",
+   "name": "Madanpur Panchkula",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    220.0,
+    66.0
+   ],
+   "latitude": 30.660961,
+   "longitude": 76.886394
+  },
+  {
+   "osm_id": "way/130351125",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.671251,
+   "longitude": 76.742798
+  },
+  {
+   "osm_id": "way/131020366",
+   "name": "Sector-39",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.755426,
+   "longitude": 76.728599
+  },
+  {
+   "osm_id": "way/1443509680",
+   "name": "Baltana",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.657162,
+   "longitude": 76.823356
+  },
+  {
+   "osm_id": "way/1468713484",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.79289,
+   "longitude": 76.736755
+  },
+  {
+   "osm_id": "way/1489656474",
+   "name": null,
+   "operator": null,
+   "substation_type": "transmission",
+   "voltage_kv": [
+    220.0
+   ],
+   "latitude": 30.692918,
+   "longitude": 76.797706
+  },
+  {
+   "osm_id": "way/1494256391",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.644052,
+   "longitude": 76.753799
+  },
+  {
+   "osm_id": "way/1582304103",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.739531,
+   "longitude": 76.796308
+  },
+  {
+   "osm_id": "way/1586321077",
+   "name": "66KV Substation",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.667547,
+   "longitude": 76.860782
+  },
+  {
+   "osm_id": "way/172635921",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.691554,
+   "longitude": 76.727973
+  },
+  {
+   "osm_id": "way/177274386",
+   "name": "IT Park",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.725935,
+   "longitude": 76.842213
+  },
+  {
+   "osm_id": "way/177274393",
+   "name": "Manimajra",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.716869,
+   "longitude": 76.846576
+  },
+  {
+   "osm_id": "way/177337986",
+   "name": "Pinjore",
+   "operator": null,
+   "substation_type": "transmission",
+   "voltage_kv": [
+    220.0
+   ],
+   "latitude": 30.789077,
+   "longitude": 76.903327
+  },
+  {
+   "osm_id": "way/187922015",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.690721,
+   "longitude": 76.868991
+  },
+  {
+   "osm_id": "way/210624507",
+   "name": "Sector-56",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.742209,
+   "longitude": 76.7219
+  },
+  {
+   "osm_id": "way/259845009",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.725118,
+   "longitude": 76.703284
+  },
+  {
+   "osm_id": "way/287716728",
+   "name": "Sector 47",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.690831,
+   "longitude": 76.766157
+  },
+  {
+   "osm_id": "way/298803376",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.709524,
+   "longitude": 76.691148
+  },
+  {
+   "osm_id": "way/298803377",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.701759,
+   "longitude": 76.692676
+  },
+  {
+   "osm_id": "way/298803378",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.705139,
+   "longitude": 76.697035
+  },
+  {
+   "osm_id": "way/313794792",
+   "name": "Surajpur",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.774847,
+   "longitude": 76.888843
+  },
+  {
+   "osm_id": "way/514023168",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.666546,
+   "longitude": 76.730662
+  },
+  {
+   "osm_id": "way/514023171",
+   "name": "Mohali II",
+   "operator": null,
+   "substation_type": "transmission",
+   "voltage_kv": [
+    220.0
+   ],
+   "latitude": 30.670064,
+   "longitude": 76.716799
+  },
+  {
+   "osm_id": "way/514023175",
+   "name": "220 KV Substation Sector 32",
+   "operator": "HVPNL",
+   "substation_type": null,
+   "voltage_kv": [
+    220.0
+   ],
+   "latitude": 30.714238,
+   "longitude": 76.890333
+  },
+  {
+   "osm_id": "way/514023178",
+   "name": "Sector 18",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.738313,
+   "longitude": 76.788098
+  },
+  {
+   "osm_id": "way/514023179",
+   "name": "Sector 32",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.710863,
+   "longitude": 76.778262
+  },
+  {
+   "osm_id": "way/514023181",
+   "name": "Grid Substation",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.736318,
+   "longitude": 76.745826
+  },
+  {
+   "osm_id": "way/611675841",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.648569,
+   "longitude": 76.847557
+  },
+  {
+   "osm_id": "way/611680435",
+   "name": "Mansa Devi",
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [
+    66.0
+   ],
+   "latitude": 30.72919,
+   "longitude": 76.858219
+  },
+  {
+   "osm_id": "way/611684445",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.707054,
+   "longitude": 76.652022
+  },
+  {
+   "osm_id": "way/611684450",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.643115,
+   "longitude": 76.652844
+  },
+  {
+   "osm_id": "way/611684451",
+   "name": null,
+   "operator": null,
+   "substation_type": null,
+   "voltage_kv": [],
+   "latitude": 30.627899,
+   "longitude": 76.696494
+  }
+ ]
+}

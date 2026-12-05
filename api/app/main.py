@@ -1,19 +1,20 @@
 import os
 import json
-import math
 import asyncio
 import pathlib
 import logging
+from datetime import datetime, timedelta, timezone
 
 import redis
 import redis.asyncio as aioredis
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from .models import (Vehicle, Station, Transformer, RouteInfo, Forecast,
                      Assignment, OptimizeResponse)
-from . import livestate                       # Person 3 — Redis live-state layer
-from . import db, db_models                   # Person 2 — PostgreSQL persistence
+from . import livestate                       # Redis live-state layer
+from . import db, db_models                   # PostgreSQL persistence
+from . import realdata, travel                # real-world data + real road routing
 
 log = logging.getLogger("ev.api")
 try:
@@ -204,43 +205,19 @@ def billing_for_vehicle(vehicle_id: str):
 
 # ---- Live per-vehicle requests (Deliverable #2) --------------------------------
 
-def _haversine_km(lat1, lon1, lat2, lon2):
-    """Great-circle distance in km between two lat/lon points."""
-    R = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dphi, dlmb = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlmb / 2) ** 2
-    return 2 * R * math.asin(math.sqrt(a))
-
-
-def _routes_for(vehicle, stations):
-    """RouteInfo from this vehicle's CURRENT position to every station, via a straight-line
-    (haversine @ 30 km/h) stand-in for a real maps API. A live request reports where the car
-    IS right now, so we always route from the submitted coordinates — never a stale seed
-    position. (Canonical routes come from Person 3's routing/ generator when integrated.)
-    """
-    routes = []
-    for s in stations:
-        dist = _haversine_km(vehicle.vehicle_latitude, vehicle.vehicle_longitude,
-                             s.station_latitude, s.station_longitude)
-        routes.append(RouteInfo(
-            vehicle_id=vehicle.vehicle_id, station_id=s.station_id,
-            travel_distance_to_station=round(dist, 3),
-            travel_time_to_station=round(dist / 30.0 * 60.0, 3)))
-    return routes
-
-
 @app.post("/requests", response_model=Assignment)
-def submit_request(vehicle: Vehicle):
+def submit_request(vehicle: Vehicle, response: Response):
     """One live vehicle asks to charge. We run the optimizer for just this car against the
-    current grid — routed from the car's CURRENT position — persist the request ->
-    assignment -> billing chain (source='live', billed), and return the car's own
-    assignment: which station, which time slot, estimated cost.
+    current grid — routed from the car's CURRENT position over REAL roads (OSRM, with a
+    straight-line fallback; see travel.py) — persist the request -> assignment -> billing
+    chain (source='live', billed), and return the car's own assignment: which station,
+    which time slot, estimated cost. The `X-Route-Source` header says which routing was used.
     """
     stations     = [Station(**s)     for s in _load("stations.json")]
     transformers = [Transformer(**t) for t in _load("transformers.json")]
     forecasts    = [Forecast(**f)    for f in _load("forecasts.json")]
-    routes = _routes_for(vehicle, stations)
+    routes, route_source = travel.routes_for(vehicle, stations)
+    response.headers["X-Route-Source"] = route_source
 
     assignments = engine.solve([vehicle], stations, transformers, routes, forecasts)
     if not assignments:
@@ -268,6 +245,43 @@ def list_requests(limit: int = 50):
         return {"count": 0, "requests": []}
     finally:
         session.close()
+
+
+# ---- Real-world context ----------------------------------------------------------
+
+@app.get("/context/now")
+def context_now():
+    """The real-world inputs the simulation runs on, right now (Chandigarh time):
+    live weather, the real demand-curve value for this hour and the next 24 hours, the heat
+    effect, and where every dataset comes from. Read-only; never fails on a network error
+    (weather falls back to a snapshot and says so).
+    """
+    now = datetime.now(timezone.utc)
+    weather = realdata.weather_now()
+    temp = weather.get("temperature_c") if weather else None
+    heat = realdata.heat_multiplier(temp)
+    sens = realdata.demand_profile()["temperature_sensitivity"]
+    next_24h = []
+    for h in range(24):
+        t = now + timedelta(hours=h)
+        next_24h.append({"time_ist": t.astimezone(realdata.IST).strftime("%Y-%m-%dT%H:%M"),
+                         "demand_shape": round(realdata.demand_shape(t), 4)})
+    return {
+        "time_ist": now.astimezone(realdata.IST).isoformat(timespec="seconds"),
+        "weather": weather,
+        "demand": {
+            "shape_now": round(realdata.demand_shape(now), 4),
+            "heat_multiplier": round(heat, 4),
+            "heat_model": {"base_c": sens["base_c"],
+                           "pct_per_c": sens["pct_of_mean_demand_per_c"],
+                           "r_squared": sens["r_squared"]},
+            "next_24h": next_24h,
+        },
+        "routing": {"mode": travel.ROUTING_MODE, "osrm_url": travel.OSRM_URL},
+        "counts": {"substations": len(realdata.substations()),
+                   "ev_models": len(realdata.ev_models())},
+        "provenance": realdata.provenance(),
+    }
 
 
 # ---- WebSocket live push (Deliverable #3) --------------------------------------

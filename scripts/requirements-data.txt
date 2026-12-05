@@ -1,0 +1,3 @@
+# Only needed to (re)build the datasets in data/ with scripts/fetch_*.py.
+# The app reads the committed JSON files and does not need these at runtime.
+openpyxl==3.1.5

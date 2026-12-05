@@ -8,10 +8,16 @@ The tests run against whatever is reachable:
 The engine is whichever `app.main` picked: the compiled C++ module when it is on the
 path, otherwise the Python stub.
 """
+import os
 import pathlib
 import sys
 
 import pytest
+
+# Tests never call public services (OSRM, Open-Meteo): straight-line routing and the
+# committed weather snapshot. Set before the app is imported (it reads these at import).
+os.environ.setdefault("ROUTING_MODE", "haversine")
+os.environ.setdefault("WEATHER_MODE", "snapshot")
 
 API_DIR = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(API_DIR))            # so `import app.main` works from any cwd

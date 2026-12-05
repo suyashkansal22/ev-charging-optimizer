@@ -25,4 +25,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # which would otherwise hide a module placed in /app.
 COPY --from=engine-builder /engine/build/ev_engine*.so /usr/local/lib/python3.11/site-packages/
 COPY api/ .
+# Real-world datasets (demand profile, substations, EV specs, weather snapshot).
+# app/realdata.py finds them at /data; docker-compose also bind-mounts ./data there.
+COPY data/ /data/
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
