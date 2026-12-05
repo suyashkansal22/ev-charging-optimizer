@@ -143,8 +143,19 @@ int main() {
             std::printf("  [FAIL] %s cannot reach %s\n", a.vehicle_id.c_str(), a.station_id.c_str()); ++fails;
         }
 
-        chargerUse[{a.station_id, a.time_slot}]++;
-        txLoad[{s->transformer_id, a.time_slot}] += draw;
+        // A session occupies a charger and draws power in EVERY slot from its start
+        // until it finishes — not just the start slot. Best-effort rows (charge can't
+        // finish inside the horizon) queue instead and draw nothing.
+        const double slotMin = static_cast<double>(horizon) / S;
+        const double finishMin = a.time_slot * slotMin + chargeMin;
+        if (kwhNeeded > 0 && finishMin <= horizon + 1e-6) {
+            int endSlot = std::min(S - 1, std::max(a.time_slot,
+                                   (int)std::ceil(finishMin / slotMin - 1e-9) - 1));
+            for (int k = a.time_slot; k <= endSlot; ++k) {
+                chargerUse[{a.station_id, k}]++;
+                txLoad[{s->transformer_id, k}] += draw;
+            }
+        }
     }
 
     // (1b) one row per vehicle

@@ -26,10 +26,11 @@
 //  Hard constraints (never violated):
 //    - reachability: a car must have the range to reach the station;
 //    - charge power  = min(charger_power_kw, vehicle_max_charge_power_kw);
-//    - a session RESERVES its rated power for one slot, so the slot is feasible
-//      only if the transformer still has that much headroom free  ->  per
-//      (transformer, slot) the summed draw never exceeds capacity (the binding
-//      constraint, see EV-103 below);
+//    - a session RESERVES its rated power and one charger in EVERY slot it
+//      spans (start slot .. the slot charging finishes in), so a start slot is
+//      feasible only if the transformer has that much headroom free and a
+//      charger is free in each of those slots  ->  per (transformer, slot) the
+//      summed draw never exceeds capacity (the binding constraint);
 //    - per-station charger availability, per time slot.
 //  If nothing is feasible (unreachable / grid saturated) the vehicle still gets
 //  a best-effort row, but draws no grid load (it queues — estimated_wait_time).
@@ -60,6 +61,7 @@ constexpr double EPS = 1e-9;
 struct Candidate {
   int station_idx = -1;
   int slot = -1;
+  int end_slot = -1;     // last slot the session still draws power in (inclusive)
   double power_kw = 0.0; // rated charge power reserved on the transformer
   double convenience =
       0.0;               // travel + wait (+ fleet onward leg); lower is better
@@ -239,14 +241,27 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
         if (needsCharge) {
           if (basePower < MIN_POWER)
             continue; // can't deliver power
-          if (freeChargers[s][slot] < 1)
-            continue; // every charger busy
-          if (headroom + EPS < basePower)
-            continue; // grid can't fit rated draw
           const double finishMin =
               slot * slotMinutes + (kwhNeeded / basePower) * 60.0;
           if (finishMin > horizonMins + EPS)
             continue; // can't finish in time
+          // The session draws power in every slot from `slot` up to the one
+          // it finishes in, so a charger and grid headroom must be free in
+          // ALL of them — not just the start slot.
+          const int endSlot =
+              std::min(S - 1, std::max(slot, static_cast<int>(std::ceil(
+                                                  finishMin / slotMinutes - EPS)) -
+                                                  1));
+          bool fits = true;
+          for (int k = slot; k <= endSlot && fits; ++k) {
+            if (freeChargers[s][k] < 1)
+              fits = false; // every charger busy in slot k
+            else if (tx >= 0 && headroomKw[tx][k] + EPS < basePower)
+              fits = false; // grid can't fit rated draw in slot k
+          }
+          if (!fits)
+            continue;
+          c.end_slot = endSlot;
         }
         c.feasible = true;
         if (!best.feasible || better(c, best))
@@ -260,11 +275,12 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
     // fallback draws nothing now (it queues), so the grid is never overloaded.
     if (needsCharge && chosen.feasible) {
       const int s = chosen.station_idx, tx = stationTx[s];
-      if (tx >= 0)
-        headroomKw[tx][chosen.slot] -=
-            chosen.power_kw; // <= headroom by the gate
-      if (freeChargers[s][chosen.slot] > 0)
-        freeChargers[s][chosen.slot] -= 1;
+      for (int k = chosen.slot; k <= chosen.end_slot; ++k) {
+        if (tx >= 0)
+          headroomKw[tx][k] -= chosen.power_kw; // <= headroom by the gate
+        if (freeChargers[s][k] > 0)
+          freeChargers[s][k] -= 1;
+      }
     }
 
     result[vi] =

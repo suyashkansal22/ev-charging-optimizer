@@ -139,7 +139,11 @@ def optimize():
 
 @app.get("/assignments")
 def assignments():
-    cached = r.get(livestate.KEY_LATEST_ASSIGNMENTS)
+    try:
+        cached = r.get(livestate.KEY_LATEST_ASSIGNMENTS)
+    except Exception as exc:              # Redis down -> empty list, never a 500
+        log.warning("assignments read failed (Redis unavailable): %s", exc)
+        cached = None
     return {"assignments": json.loads(cached) if cached else []}
 
 

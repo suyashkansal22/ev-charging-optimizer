@@ -2,7 +2,7 @@ import type { Assignment, Forecast, RouteInfo, Station, Transformer, Vehicle } f
 
 export const mockVehicles: Vehicle[] = [
   {
-    vehicle_id: "EV-101",
+    vehicle_id: "Tesla EV3",
     vehicle_latitude: 30.7339,
     vehicle_longitude: 76.7794,
     current_battery_percent: 18,
@@ -14,7 +14,7 @@ export const mockVehicles: Vehicle[] = [
     vehicle_destination_deadline: "2026-06-08T21:30:00+05:30"
   },
   {
-    vehicle_id: "EV-204",
+    vehicle_id: "Tata Tiago",
     vehicle_latitude: 30.7421,
     vehicle_longitude: 76.7878,
     current_battery_percent: 42,
@@ -26,7 +26,7 @@ export const mockVehicles: Vehicle[] = [
     vehicle_destination_deadline: "2026-06-08T22:00:00+05:30"
   },
   {
-    vehicle_id: "EV-318",
+    vehicle_id: "BYD",
     vehicle_latitude: 30.7248,
     vehicle_longitude: 76.7649,
     current_battery_percent: 67,
@@ -36,36 +36,12 @@ export const mockVehicles: Vehicle[] = [
     vehicle_destination_lat: 30.7331,
     vehicle_destination_lng: 76.8011,
     vehicle_destination_deadline: "2026-06-08T22:40:00+05:30"
-  },
-  {
-    vehicle_id: "EV-427",
-    vehicle_latitude: 30.7527,
-    vehicle_longitude: 76.7655,
-    current_battery_percent: 29,
-    battery_capacity_kwh: 82,
-    vehicle_max_charge_power_kw: 120,
-    target_battery_percent: 88,
-    vehicle_destination_lat: 30.7368,
-    vehicle_destination_lng: 76.7486,
-    vehicle_destination_deadline: "2026-06-08T21:50:00+05:30"
-  },
-  {
-    vehicle_id: "EV-512",
-    vehicle_latitude: 30.7167,
-    vehicle_longitude: 76.7851,
-    current_battery_percent: 76,
-    battery_capacity_kwh: 64,
-    vehicle_max_charge_power_kw: 70,
-    target_battery_percent: 100,
-    vehicle_destination_lat: 30.7046,
-    vehicle_destination_lng: 76.7952,
-    vehicle_destination_deadline: "2026-06-08T23:10:00+05:30"
   }
 ];
 
 export const mockStations: Station[] = [
   {
-    station_id: "ST-A",
+    station_id: "Charging Station Sector 5",
     station_latitude: 30.7355,
     station_longitude: 76.7821,
     transformer_id: "TX-01",
@@ -76,7 +52,7 @@ export const mockStations: Station[] = [
     estimated_wait_time: 14
   },
   {
-    station_id: "ST-B",
+    station_id: "Charging Station Sector 15",
     station_latitude: 30.7469,
     station_longitude: 76.7705,
     transformer_id: "TX-02",
@@ -87,7 +63,7 @@ export const mockStations: Station[] = [
     estimated_wait_time: 33
   },
   {
-    station_id: "ST-C",
+    station_id: "Charging Station Sector 17",
     station_latitude: 30.7184,
     station_longitude: 76.7734,
     transformer_id: "TX-03",
@@ -98,7 +74,7 @@ export const mockStations: Station[] = [
     estimated_wait_time: 7
   },
   {
-    station_id: "ST-D",
+    station_id: "Charging Station Sector 9",
     station_latitude: 30.7282,
     station_longitude: 76.8008,
     transformer_id: "TX-01",
@@ -107,6 +83,39 @@ export const mockStations: Station[] = [
     charger_power_kw: 120,
     queue_length: 3,
     estimated_wait_time: 20
+  },
+  {
+    station_id: "Charging Station Sector 22",
+    station_latitude: 30.7410,
+    station_longitude: 76.7620,
+    transformer_id: "TX-02",
+    number_of_chargers: 4,
+    available_chargers: 4,
+    charger_power_kw: 50,
+    queue_length: 0,
+    estimated_wait_time: 0
+  },
+  {
+    station_id: "Charging Station Sector 20",
+    station_latitude: 30.7390,
+    station_longitude: 76.7900,
+    transformer_id: "TX-03",
+    number_of_chargers: 8,
+    available_chargers: 1,
+    charger_power_kw: 150,
+    queue_length: 4,
+    estimated_wait_time: 25
+  },
+  {
+    station_id: "Charging Station Sector 25",
+    station_latitude: 30.7200,
+    station_longitude: 76.7850,
+    transformer_id: "TX-01",
+    number_of_chargers: 12,
+    available_chargers: 8,
+    charger_power_kw: 22,
+    queue_length: 0,
+    estimated_wait_time: 0
   }
 ];
 
@@ -130,25 +139,25 @@ export const mockTransformers: Transformer[] = [
 
 export const mockForecasts: Forecast[] = [
   {
-    station_id: "ST-A",
+    station_id: "Charging Station Sector 5",
     current_price_per_kwh: 11.8,
     future_price_per_kwh: [11.8, 10.9, 9.7, 10.2],
     horizon_mins: 60
   },
   {
-    station_id: "ST-B",
+    station_id: "Charging Station Sector 15",
     current_price_per_kwh: 12.6,
     future_price_per_kwh: [12.6, 12.1, 10.8, 9.9],
     horizon_mins: 60
   },
   {
-    station_id: "ST-C",
+    station_id: "Charging Station Sector 17",
     current_price_per_kwh: 10.4,
     future_price_per_kwh: [10.4, 9.8, 9.3, 9.5],
     horizon_mins: 60
   },
   {
-    station_id: "ST-D",
+    station_id: "Charging Station Sector 9",
     current_price_per_kwh: 13.1,
     future_price_per_kwh: [13.1, 12.4, 11.2, 10.6],
     horizon_mins: 60
@@ -156,11 +165,9 @@ export const mockForecasts: Forecast[] = [
 ];
 
 export const mockAssignments: Assignment[] = [
-  { vehicle_id: "EV-101", station_id: "ST-A", time_slot: 1, est_cost: 486.2 },
-  { vehicle_id: "EV-204", station_id: "ST-B", time_slot: 3, est_cost: 351.4 },
-  { vehicle_id: "EV-318", station_id: "ST-C", time_slot: 2, est_cost: 169.8 },
-  { vehicle_id: "EV-427", station_id: "ST-D", time_slot: 2, est_cost: 542.7 },
-  { vehicle_id: "EV-512", station_id: "ST-C", time_slot: 0, est_cost: 156.1 }
+  { vehicle_id: "Tesla EV3", station_id: "Charging Station Sector 5", time_slot: 1, est_cost: 486.2 },
+  { vehicle_id: "Tata Tiago", station_id: "Charging Station Sector 15", time_slot: 3, est_cost: 351.4 },
+  { vehicle_id: "BYD", station_id: "Charging Station Sector 17", time_slot: 2, est_cost: 169.8 }
 ];
 
 export const mockRoutes: RouteInfo[] = mockVehicles.flatMap((vehicle) =>

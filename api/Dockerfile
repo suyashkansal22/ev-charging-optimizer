@@ -7,7 +7,7 @@ FROM python:3.11-slim AS engine-builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake \
     && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir pybind11
+RUN pip install --no-cache-dir pybind11==2.13.6
 WORKDIR /engine
 COPY engine/ ./
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \

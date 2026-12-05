@@ -3,6 +3,7 @@ import { ArrowLeft, Navigation, Clock, Battery } from "lucide-react";
 import Map, { Marker, Source, Layer } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { mockStations, mockVehicles } from "../mockData";
+import { MAPLIBRE_STYLE_URL } from "../services/mapStyles";
 
 export default function UserNavigationPage() {
   const { vehicleId, stationId } = useParams<{ vehicleId: string; stationId: string }>();
@@ -70,7 +71,7 @@ export default function UserNavigationPage() {
           pitch: 65, // Active navigation 3D view
           bearing: 30 // Adjust bearing to look "down the road"
         }}
-        mapStyle="https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
+        mapStyle={MAPLIBRE_STYLE_URL}
         style={{ width: '100%', height: '100%' }}
       >
         

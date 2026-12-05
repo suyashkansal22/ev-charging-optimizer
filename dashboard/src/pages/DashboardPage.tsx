@@ -20,6 +20,7 @@ import {
   mockVehicles
 } from "../mockData";
 import { mapCenter } from "../services/dashboardUtils";
+import { LEAFLET_ATTRIBUTION, LEAFLET_TILE_URL } from "../services/mapStyles";
 import type { Station, Vehicle } from "../types";
 
 function MapClickHandler({ onClose }: { onClose: () => void }) {
@@ -143,8 +144,8 @@ export default function DashboardPage() {
           stations={mockStations}
         />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution={LEAFLET_ATTRIBUTION}
+          url={LEAFLET_TILE_URL}
         />
 
         {mockStations.map((station) => (

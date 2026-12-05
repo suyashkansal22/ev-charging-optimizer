@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { mockStations, mockVehicles } from "../../mockData";
+import { MAPLIBRE_STYLE_URL } from "../../services/mapStyles";
 
 // Helper to calculate a curved Bezier path between two points
 const createCurve = (start: [number, number], end: [number, number], offset = 0.2, numPoints = 30) => {
@@ -54,7 +55,7 @@ export function UserMapPanel({ selectedVehicleId = "Tesla EV3" }: { selectedVehi
             pitch: 60, // 3D Pitch
             bearing: -15
           }}
-          mapStyle="https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
+          mapStyle={MAPLIBRE_STYLE_URL}
           style={{ width: '100%', height: '100%' }}
           interactive={false} // Disable dragging for this dashboard view
         >
@@ -113,6 +114,7 @@ export function UserMapPanel({ selectedVehicleId = "Tesla EV3" }: { selectedVehi
             
             const data = {
               type: 'Feature' as const,
+              properties: {},
               geometry: {
                 type: 'LineString' as const,
                 coordinates: curvedPath
@@ -162,6 +164,7 @@ export function UserMapPanel({ selectedVehicleId = "Tesla EV3" }: { selectedVehi
                 type="geojson" 
                 data={{
                   type: 'Feature',
+                  properties: {},
                   geometry: {
                     type: 'LineString',
                     coordinates: createCurve(userLocation, [optimalStation.station_longitude, optimalStation.station_latitude])
