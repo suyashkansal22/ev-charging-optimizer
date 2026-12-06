@@ -230,14 +230,23 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
   std::vector<std::vector<double>> evP(T, std::vector<double>(S, 0.0));
   std::vector<std::vector<double>> evQ(T, std::vector<double>(S, 0.0));
   std::vector<char> useKva(T, 0);       // limit by kVA rating (else legacy kW)
-  std::vector<double> baseQ(T, 0.0);    // baseline reactive power, kvar
+  std::vector<double> baseK(T, 0.0);    // baseline Q/P ratio
   for (int t = 0; t < T; ++t) {
     const Transformer &tr = transformers[t];
     useKva[t] = std::isfinite(tr.transformer_rating_kva) &&
                 tr.transformer_rating_kva > 0.0;
-    baseQ[t] = tr.current_transformer_load_kw *
-               tanPhi(tr.baseline_power_factor, DEFAULT_BASELINE_PF);
+    baseK[t] = tanPhi(tr.baseline_power_factor, DEFAULT_BASELINE_PF);
   }
+  // Baseline (non-EV) load in `slot`: the per-slot forecast when one is given
+  // (a shorter list repeats its last value), else the current load throughout.
+  auto baseP = [&](int t, int slot) -> double {
+    const Transformer &tr = transformers[t];
+    const std::vector<double> &fc = tr.baseline_load_forecast_kw;
+    if (fc.empty())
+      return tr.current_transformer_load_kw;
+    const double p = fc[std::min(slot, static_cast<int>(fc.size()) - 1)];
+    return std::isfinite(p) ? p : tr.current_transformer_load_kw;
+  };
   std::vector<double> stationK(M, 0.0); // each station's charger Q/P ratio
   for (int s = 0; s < M; ++s)
     stationK[s] = tanPhi(stations[s].charger_power_factor, DEFAULT_CHARGER_PF);
@@ -258,16 +267,23 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
   // `slot`, given the baseline and everything committed so far.
   auto headroomAt = [&](int t, int slot, double k) -> double {
     const Transformer &tr = transformers[t];
+    const double p0 = baseP(t, slot);
     if (useKva[t])
-      return kvaHeadroomKw(tr.current_transformer_load_kw + evP[t][slot],
-                           baseQ[t] + evQ[t][slot], allowedKva(t, slot), k);
-    return std::max(0.0, tr.transformer_capacity_kw -
-                             tr.current_transformer_load_kw - evP[t][slot]);
+      return kvaHeadroomKw(p0 + evP[t][slot], p0 * baseK[t] + evQ[t][slot],
+                           allowedKva(t, slot), k);
+    return std::max(0.0, tr.transformer_capacity_kw - p0 - evP[t][slot]);
   };
+  // Free chargers per (station, slot): the per-slot list when given (a shorter
+  // list repeats its last value), else available_chargers in every slot.
   std::vector<std::vector<int>> freeChargers(M, std::vector<int>(S, 0));
-  for (int s = 0; s < M; ++s)
-    std::fill(freeChargers[s].begin(), freeChargers[s].end(),
-              std::max(0, stations[s].available_chargers));
+  for (int s = 0; s < M; ++s) {
+    const std::vector<int> &avail = stations[s].available_chargers_by_slot;
+    for (int k = 0; k < S; ++k)
+      freeChargers[s][k] = std::max(
+          0, avail.empty()
+                 ? stations[s].available_chargers
+                 : avail[std::min(k, static_cast<int>(avail.size()) - 1)]);
+  }
 
   // Grid power a session draws `offsetMin` minutes after it starts: battery
   // power at the state of charge reached by then, divided by the efficiency.

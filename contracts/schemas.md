@@ -29,6 +29,7 @@ Agree on these EXACT field names. Do not rename them in your own code.
 | queue_length        | int   |                                    |
 | estimated_wait_time | float | minutes                            |
 | charger_power_factor | float | OPTIONAL (default 0.98) — power factor of the chargers' grid draw |
+| available_chargers_by_slot | list[int]? | OPTIONAL — free chargers in each slot (sessions booked earlier). Absent = `available_chargers` in every slot |
 
 ## Transformer (grid)
 | field                       | type  | notes |
@@ -38,6 +39,7 @@ Agree on these EXACT field names. Do not rename them in your own code.
 | current_transformer_load_kw | float | baseline (non-EV) load |
 | transformer_rating_kva      | float? | OPTIONAL nameplate rating in kVA (IS 1180 sizes). When given, the engine limits **apparent power** |
 | baseline_power_factor       | float | OPTIONAL (default 0.90) — power factor of the baseline load |
+| baseline_load_forecast_kw   | list[float]? | OPTIONAL — baseline load in each slot, kW (non-EV load plus sessions already committed). Absent = `current_transformer_load_kw` in every slot |
 | thermal_limit_pu_by_slot    | list[float]? | OPTIONAL — per slot, the load the transformer may carry as a multiple of its kVA rating (IEC 60076-7 thermal model at that slot's ambient). Absent = 1.0; a shorter list repeats its last value |
 
 ## RouteInfo (traffic, via maps API) — one row per (vehicle, station) pair

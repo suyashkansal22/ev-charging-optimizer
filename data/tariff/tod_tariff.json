@@ -1,0 +1,9 @@
+{
+ "description": "Time-of-day (ToD) energy tariff used by the grid study. The STRUCTURE follows the Electricity (Rights of Consumers) Amendment Rules, 2023: solar-hours tariff at least 20 % below the normal tariff, peak-hours tariff at least 1.2 x normal for commercial and industrial consumers, peak hours no longer than solar hours, solar hours (8 h) set by the state commission. The normal rate and the windows below are ILLUSTRATIVE, not a specific tariff order.",
+ "rule": "Electricity (Rights of Consumers) Amendment Rules, 2023 (Ministry of Power, notified June 2023)",
+ "normal_rate_inr_per_kwh": 7.0,
+ "solar_hours": {"start": "09:00", "end": "17:00", "multiplier": 0.8},
+ "peak_hours": {"start": "18:00", "end": "22:00", "multiplier": 1.2},
+ "station_service_charge_inr_per_kwh": {"ST-1": 9.0, "ST-2": 11.0, "ST-3": 8.0},
+ "service_charge_note": "Charge point operator's margin added on top of the energy tariff (illustrative); the driver pays tariff + service charge per kWh delivered."
+}

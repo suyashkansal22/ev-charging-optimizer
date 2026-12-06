@@ -31,6 +31,9 @@ struct Station {
     int queue_length = 0;
     double estimated_wait_time = 0;                // minutes
     double charger_power_factor = 0.98;            // OPTIONAL: pf of the chargers' grid draw
+    // OPTIONAL free chargers per time slot (sessions already booked elsewhere). Empty =
+    // available_chargers in every slot; a shorter list repeats its last value.
+    std::vector<int> available_chargers_by_slot;
 };
 
 struct Transformer {
@@ -46,6 +49,9 @@ struct Transformer {
     // a very hot afternoon), from the IEC 60076-7 thermal model. Empty = 1.0 (nameplate).
     // A list shorter than the horizon repeats its last value. Used only with a kVA rating.
     std::vector<double> thermal_limit_pu_by_slot;
+    // OPTIONAL baseline (non-EV, plus already-committed) load per time slot, kW. Empty =
+    // current_transformer_load_kw in every slot; a shorter list repeats its last value.
+    std::vector<double> baseline_load_forecast_kw;
 };
 
 struct RouteInfo {                                 // traffic, one row per (vehicle, station)

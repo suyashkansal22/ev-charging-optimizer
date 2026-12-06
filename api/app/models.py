@@ -30,6 +30,8 @@ class Station(BaseModel):
     estimated_wait_time: float     # minutes
     # OPTIONAL: power factor of the chargers' grid draw (modern chargers ~0.95-0.99).
     charger_power_factor: float = Field(0.98, gt=0, le=1)
+    # OPTIONAL free chargers per time slot; absent = available_chargers in every slot.
+    available_chargers_by_slot: Optional[List[Annotated[int, Field(ge=0)]]] = None
 
 
 class Transformer(BaseModel):
@@ -43,6 +45,9 @@ class Transformer(BaseModel):
     # OPTIONAL per-slot thermal limit as a multiple of the kVA rating (IEC 60076-7 model;
     # e.g. 0.95 on a 46 C afternoon). Absent = 1.0. Shorter than the horizon -> last value.
     thermal_limit_pu_by_slot: Optional[List[Annotated[float, Field(ge=0)]]] = None
+    # OPTIONAL baseline load per slot, kW (non-EV plus sessions already committed);
+    # absent = current_transformer_load_kw in every slot.
+    baseline_load_forecast_kw: Optional[List[float]] = None
 
 
 class RouteInfo(BaseModel):

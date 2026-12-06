@@ -203,3 +203,20 @@ def test_transformer_supplies_charger_losses_too():
     assert sorted(r["time_slot"] for r in rows) == [0, 1]
     rows = ev_engine.solve(*world(one_slot_cars(2), chargers=2, tx_cap=127))
     assert [r["time_slot"] for r in rows] == [0, 0]
+
+
+# ---- per-slot baseline and charger availability (rolling-horizon planning) ----------
+
+def test_baseline_forecast_per_slot_is_respected():
+    # 200 kW limit; baseline 150 kW now, falling to 50 kW from slot 1: a 63 kW (grid)
+    # session cannot start now but fits from slot 1.
+    w = world(one_slot_cars(1), tx_cap=200, tx_base=150)
+    assert ev_engine.solve(*w)[0]["time_slot"] == 0          # infeasible -> best effort
+    w[2][0].baseline_load_forecast_kw = [150.0, 50.0]        # last value repeats
+    assert ev_engine.solve(*w)[0]["time_slot"] == 1
+
+
+def test_charger_availability_per_slot_is_respected():
+    w = world(one_slot_cars(1), chargers=1, tx_cap=1000)
+    w[1][0].available_chargers_by_slot = [0, 0, 1]           # booked for slots 0 and 1
+    assert ev_engine.solve(*w)[0]["time_slot"] == 2

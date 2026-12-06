@@ -35,6 +35,10 @@ void setNew(const py::handle& o, const char* f, std::vector<double>& dst) {
     py::object v = py::getattr(o, f, py::none());
     if (!v.is_none()) dst = v.cast<std::vector<double>>();
 }
+void setNew(const py::handle& o, const char* f, std::vector<int>& dst) {
+    py::object v = py::getattr(o, f, py::none());
+    if (!v.is_none()) dst = v.cast<std::vector<int>>();
+}
 
 Vehicle toVehicle(const py::handle& o) {
     Vehicle v;
@@ -62,6 +66,7 @@ Station toStation(const py::handle& o) {
     s.queue_length        = ri(o, "queue_length");
     s.estimated_wait_time = rd(o, "estimated_wait_time");
     setNew(o, "charger_power_factor", s.charger_power_factor);
+    setNew(o, "available_chargers_by_slot", s.available_chargers_by_slot);
     return s;
 }
 Transformer toTransformer(const py::handle& o) {
@@ -72,6 +77,7 @@ Transformer toTransformer(const py::handle& o) {
     setNew(o, "transformer_rating_kva", t.transformer_rating_kva);
     setNew(o, "baseline_power_factor", t.baseline_power_factor);
     setNew(o, "thermal_limit_pu_by_slot", t.thermal_limit_pu_by_slot);
+    setNew(o, "baseline_load_forecast_kw", t.baseline_load_forecast_kw);
     return t;
 }
 RouteInfo toRoute(const py::handle& o) {
@@ -147,7 +153,8 @@ PYBIND11_MODULE(ev_engine, m) {
         .def_readwrite("charger_power_kw", &Station::charger_power_kw)
         .def_readwrite("queue_length", &Station::queue_length)
         .def_readwrite("estimated_wait_time", &Station::estimated_wait_time)
-        .def_readwrite("charger_power_factor", &Station::charger_power_factor);
+        .def_readwrite("charger_power_factor", &Station::charger_power_factor)
+        .def_readwrite("available_chargers_by_slot", &Station::available_chargers_by_slot);
 
     py::class_<Transformer>(m, "Transformer").def(py::init<>())
         .def_readwrite("transformer_id", &Transformer::transformer_id)
@@ -155,7 +162,8 @@ PYBIND11_MODULE(ev_engine, m) {
         .def_readwrite("current_transformer_load_kw", &Transformer::current_transformer_load_kw)
         .def_readwrite("transformer_rating_kva", &Transformer::transformer_rating_kva)
         .def_readwrite("baseline_power_factor", &Transformer::baseline_power_factor)
-        .def_readwrite("thermal_limit_pu_by_slot", &Transformer::thermal_limit_pu_by_slot);
+        .def_readwrite("thermal_limit_pu_by_slot", &Transformer::thermal_limit_pu_by_slot)
+        .def_readwrite("baseline_load_forecast_kw", &Transformer::baseline_load_forecast_kw);
 
     py::class_<RouteInfo>(m, "RouteInfo").def(py::init<>())
         .def_readwrite("vehicle_id", &RouteInfo::vehicle_id)
