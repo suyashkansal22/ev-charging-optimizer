@@ -26,7 +26,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from .grid import charging, thermal
+from .grid import charging, feeder, thermal
 from .grid.power import (DEFAULT_BASELINE_PF, DEFAULT_CHARGER_PF, apparent_kva,
                          has_kva_rating, kva_headroom_kw, power_factor, tan_phi)
 
@@ -37,7 +37,7 @@ KEY_LATEST_ASSIGNMENTS = "latest_assignments"  # list[Assignment]; read by GET /
 KEY_LIVE_STATE = "live_state"                  # the full snapshot below; read by GET /state/live
 CHANNEL_UPDATES = "live_updates"               # pub/sub: a small nudge on every optimize
 
-SCHEMA_VERSION = 3   # 2: transformers gained kVA / power-factor fields; 3: thermal view
+SCHEMA_VERSION = 4   # 2: kVA / power factor; 3: thermal view; 4: LV network view
 
 
 def _num(x: float, ndigits: int = 2) -> float:
@@ -223,6 +223,8 @@ def build_live_state(vehicles: List[Any],
             "peak_utilisation_pct": max(util_by_slot) if util_by_slot else 0.0,
             "thermal": _thermal_view(t, rating, base, base_q, kva_by_slot, ambient_c,
                                      horizon_mins / slot_count if slot_count else 0.0),
+            "network": _network_view(tid, rating, base, base_pf, stn, station_slot_kw,
+                                     slot_count),
         })
 
     prices = {
@@ -285,6 +287,45 @@ def _thermal_view(t: Any, rating: Any, base_kw: float, base_kvar: float,
         "horizon_min": _num(slot_minutes * len(kva_by_slot), 1),        # = normal ageing
         "limits": dict(thermal.NORMAL_CYCLIC_LIMITS),
     }
+
+
+def _network_view(tid: str, rating: Any, base_kw: float, base_pf: Optional[float],
+                  stn: Dict[str, Any], station_slot_kw: Dict[str, List[float]],
+                  slot_count: int) -> Optional[Dict[str, Any]]:
+    """LV network load flow per slot: voltages along the feeders and losses
+    (grid/feeder.py). None without a kVA rating or if the network data is missing."""
+    if not has_kva_rating(rating):
+        return None
+    mine = [(sid, s) for sid, s in stn.items() if _get(s, "transformer_id") == tid]
+    view: Dict[str, Any] = {"lv_bus_voltage_pu_by_slot": [], "min_voltage_pu_by_slot": [],
+                            "min_residential_voltage_pu_by_slot": [],
+                            "station_voltage_pu_by_slot": {sid: [] for sid, _ in mine},
+                            "transformer_loss_kw_by_slot": [], "line_loss_kw_by_slot": [],
+                            "voltage_ok_by_slot": [], "converged": True}
+    try:
+        view["voltage_limits_pu"] = list(feeder.network_config()["voltage_limits_pu"])
+        for k in range(slot_count):
+            loads = [feeder.StationLoad(
+                sid, station_slot_kw.get(sid, [0.0] * slot_count)[k],
+                float(_get(s, "charger_power_factor", DEFAULT_CHARGER_PF) or DEFAULT_CHARGER_PF),
+                float(_get(s, "number_of_chargers", 0) or 0)
+                * float(_get(s, "charger_power_kw", 0.0) or 0.0)) for sid, s in mine]
+            res = feeder.solve_transformer_network(float(rating), base_kw, base_pf, loads)
+            view["lv_bus_voltage_pu_by_slot"].append(_num(res.lv_bus_voltage_pu, 4))
+            view["min_voltage_pu_by_slot"].append(_num(res.min_voltage_pu, 4))
+            view["min_residential_voltage_pu_by_slot"].append(
+                _num(res.min_residential_voltage_pu, 4))
+            for sid, v in res.station_voltage_pu.items():
+                view["station_voltage_pu_by_slot"][sid].append(_num(v, 4))
+            view["transformer_loss_kw_by_slot"].append(_num(res.transformer_loss_kw, 2))
+            view["line_loss_kw_by_slot"].append(_num(res.line_loss_kw, 2))
+            view["voltage_ok_by_slot"].append(res.voltage_ok)
+    except feeder.NotConverged:
+        view["converged"] = False
+    except (OSError, KeyError, ValueError) as exc:          # network data unavailable
+        log.warning("LV network view skipped for %s: %s", tid, exc)
+        return None
+    return view
 
 
 def publish(r: Any,

@@ -17,6 +17,7 @@ They are committed, so the app works offline; the `scripts/fetch_*.py` scripts r
 | Substations | `grid/substations_osm.json` | 50 substation locations in the tricity (66 kV / 220 kV where tagged) | Capacities and loads | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL 1.0 |
 | EV models | `vehicles/ev_models_india.json` | Battery sizes and max DC charging power of 7 popular Indian EVs; 2025 brand sales shares | Each car's position, battery level and trips | Manufacturer and motoring-press specs (links per model in the file) |
 | Transformer standards | `grid/is1180_distribution_transformers.json` | IS 1180 (Part 1) standard ratings, impedance, maximum losses by efficiency level, temperature-rise limits | Which rating each transformer has | [BIS overview of IS 1180](https://www.bis.gov.in/wp-content/uploads/2022/04/Transformers-_compressed.pdf) (facts from a published standard) |
+| LV network | `grid/lv_network.json` | Conductor resistances (IS 8130), declared 400 V and the +/-6 % band | The layout behind each transformer (4 house feeders of 8 x 40 m, a 120 m cable per station) | Standard conductor and supply-code values; layout is a typical urban arrangement |
 | Road routing | live API (`api/app/travel.py`) | Road distance and drive time on the real street network | Traffic (free-flow speeds, no live congestion) | [OSRM](https://project-osrm.org/) on OpenStreetMap data, ODbL 1.0 |
 
 **Still fully simulated:** individual cars and their trips, transformer capacities and loads,

@@ -1,0 +1,27 @@
+{
+ "description": "Representative low-voltage network behind each 11/0.4 kV distribution transformer, used for the voltage-drop and loss study (api/app/grid/feeder.py). Cable data are standard conductor values; the layout is a typical urban arrangement, not a surveyed network.",
+ "nominal_voltage_v": 400,
+ "nominal_voltage_note": "Declared three-phase LV supply voltage, 400 V between phases (230 V phase-neutral), as in state electricity supply codes.",
+ "voltage_limits_pu": [0.94, 1.06],
+ "voltage_limits_note": "Permitted LV variation of +/-6 % of declared voltage (Indian Electricity Rules 1956, rule 54, carried into state supply codes).",
+ "transformer_no_load_voltage_pu": 1.025,
+ "transformer_no_load_voltage_note": "Off-circuit tap set so the LV bus sits 2.5 % above nominal at no load, leaving room for voltage drop - typical utility practice (assumption).",
+ "transformer_impedance": "From IS 1180: percent impedance (4.5 % up to 630 kVA) and the copper-loss share R% = Pk / rating, X% = sqrt(Z%^2 - R%^2). See is1180_distribution_transformers.json.",
+ "residential_feeders": {
+  "count": 4,
+  "nodes": 8,
+  "span_m": 40,
+  "cable": "Aerial bunched cable 3 x 95 + 70 mm2 aluminium (IS 14255)",
+  "r_ohm_per_km": 0.391,
+  "x_ohm_per_km": 0.10,
+  "note": "R = 0.320 ohm/km at 20 C (IS 8130, 95 mm2 Al) corrected to 75 C (x 1.222). X is a typical value for ABC. The transformer's baseline load is shared equally by the feeders and spread evenly along their nodes."
+ },
+ "station_cable": {
+  "length_m": 120,
+  "cable": "3.5-core 240 mm2 aluminium XLPE, one run per 150 kW of chargers (rounded up)",
+  "r_ohm_per_km": 0.153,
+  "x_ohm_per_km": 0.07,
+  "kw_per_run": 150,
+  "note": "R = 0.125 ohm/km at 20 C (IS 8130, 240 mm2 Al) corrected to 75 C. Each charging station has its own cable from the transformer's LV panel."
+ }
+}

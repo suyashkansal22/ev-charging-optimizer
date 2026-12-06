@@ -36,7 +36,7 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 
 ```jsonc
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "generated_at": "2026-07-06T12:00:00+00:00",   // ISO-8601 UTC, or null if never run
 
   "meta": {
@@ -108,6 +108,17 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
         "loss_of_life_min": 3.18,          // insulation life used over the horizon...
         "horizon_min": 120.0,              // ...compared with this much at normal ageing
         "limits": {"current_pu": 1.5, "hot_spot_c": 120.0, "top_oil_c": 105.0}
+      },
+      "network": {                        // LV load flow per slot (grid/feeder.py); null w/o rating
+        "voltage_limits_pu": [0.94, 1.06],              // +/-6 % of 400 V
+        "lv_bus_voltage_pu_by_slot": [1.0081, ...],     // transformer LV terminals
+        "min_voltage_pu_by_slot": [0.977, ...],         // lowest node anywhere
+        "min_residential_voltage_pu_by_slot": [0.977, ...],  // far end of house feeders
+        "station_voltage_pu_by_slot": {"ST-1": [1.0081, ...]},
+        "transformer_loss_kw_by_slot": [1.89, ...],     // core + copper
+        "line_loss_kw_by_slot": [5.95, ...],            // all LV cables
+        "voltage_ok_by_slot": [true, ...],
+        "converged": true                              // false = load beyond the network
       }
     }
   ],
@@ -128,6 +139,8 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
   "is the grid getting hot?" signal.
 - Transformer loading is **kVA / rating** when `limit_basis` is `"kva"` (what heats the
   windings), and kW / `capacity_kw` for transformers without a kVA rating.
+- `network` shows what EV charging does to the neighbours' voltage: colour the feeders by
+  `min_residential_voltage_pu_by_slot` against `voltage_limits_pu`.
 - `thermal` turns loading into temperature: colour by `hot_spot_c_by_slot` against
   `limits.hot_spot_c` (120 C), and show `loss_of_life_min / horizon_min` as "ageing x normal".
 - Every `*_by_slot*` array has length `meta.slot_count`; index them by a vehicle's
