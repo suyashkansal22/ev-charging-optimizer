@@ -1,0 +1,26 @@
+{
+  "name": "ev-grid-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build && node scripts/inline.mjs",
+    "typecheck": "tsc --noEmit",
+    "results": "node scripts/results.mjs",
+    "hosting": "node scripts/hosting.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.2.79",
+    "@types/react-dom": "18.2.25",
+    "@vitejs/plugin-react": "4.3.4",
+    "esbuild": "0.21.5",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

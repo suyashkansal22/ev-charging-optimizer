@@ -33,7 +33,7 @@ services:
         condition: service_started
 
   dashboard:
-    build: ./dashboard
+    build: ./user-dashboard-app
     ports: [ "3000:80" ]
     depends_on: [ api ]
 

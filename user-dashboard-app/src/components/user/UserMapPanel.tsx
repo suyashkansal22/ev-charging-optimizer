@@ -113,6 +113,7 @@ export function UserMapPanel({ selectedVehicleId = "Tesla EV3" }: { selectedVehi
             
             const data = {
               type: 'Feature' as const,
+              properties: {},
               geometry: {
                 type: 'LineString' as const,
                 coordinates: curvedPath
@@ -162,6 +163,7 @@ export function UserMapPanel({ selectedVehicleId = "Tesla EV3" }: { selectedVehi
                 type="geojson" 
                 data={{
                   type: 'Feature',
+                  properties: {},
                   geometry: {
                     type: 'LineString',
                     coordinates: createCurve(userLocation, [optimalStation.station_longitude, optimalStation.station_latitude])

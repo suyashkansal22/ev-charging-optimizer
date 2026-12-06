@@ -1,0 +1,10 @@
+import { build } from "esbuild";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+const out = resolve("node_modules/.cache/hosting.mjs");
+await build({ entryPoints: ["src/sim/hosting.ts"], bundle: true, platform: "node", format: "esm", outfile: out, logLevel: "error" });
+await import(pathToFileURL(out).href);
+const { mkdirSync, writeFileSync } = await import("node:fs");
+mkdirSync("results", { recursive: true });
+writeFileSync("results/hosting.json", globalThis.__EV_HOSTING);
+console.log("wrote results/hosting.json");
