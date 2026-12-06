@@ -56,6 +56,10 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
       "time_slot": 0,           // when to plug in
       "est_cost": 241.80,
       "assigned_draw_kw": 30.0, // min(charger_power_kw, vehicle_max_charge_power_kw)
+      "grid_draw_kw": 31.6,     // peak power from the transformer (charger 95 % efficient)
+      "charge_minutes": 62.0,   // CC-CV: full power to 80 %, tapering above
+      "energy_kwh": 31.0,       // into the battery
+      "grid_energy_kwh": 32.63, // drawn from the grid
       "current_battery_percent": 18.0,
       "target_battery_percent": 80.0,
       "urgency": 82.0,          // 100 - current_battery_percent (emptier = higher)
@@ -128,8 +132,8 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
   `limits.hot_spot_c` (120 C), and show `loss_of_life_min / horizon_min` as "ageing x normal".
 - Every `*_by_slot*` array has length `meta.slot_count`; index them by a vehicle's
   `time_slot`.
-- The load numbers are a **projection for visualisation** (each assigned car's rated
-  draw summed per slot). The engine is the authority on feasibility; this view just makes
+- The load numbers are a **projection for visualisation**: each assigned session's grid
+  draw (CC-CV taper, 95 % charger efficiency) in every slot it spans, summed. The engine is the authority on feasibility; this view just makes
   grid stress legible.
 
 ### Notes for the API (Person 2)

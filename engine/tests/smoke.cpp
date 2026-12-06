@@ -24,7 +24,7 @@
 
 namespace {
 constexpr double KWH_PER_KM = 0.15;   // must match optimizer.cpp's range model
-constexpr double EPS = 1e-6;
+constexpr double EPS = 1e-3;   // kW/kVA tolerance: charging is integrated numerically
 
 Vehicle mkV(std::string id, double lat, double lng, double batt, double cap,
             double maxp, double target) {
@@ -47,6 +47,26 @@ Transformer mkT(std::string id, double cap, double load, double kva, double pf) 
     t.baseline_power_factor = pf; return t;
 }
 double qOf(double p, double pf) { return p * std::sqrt(1.0 - pf * pf) / pf; }  // kvar
+
+// Charging physics, checked INDEPENDENTLY of the engine: the engine uses closed-form
+// integrals; here d(SoC)/dt = 100 * P(SoC) / capacity is integrated numerically.
+constexpr double ETA = 0.95, KNEE = 80.0, END_FRAC = 0.10, DT_MIN = 0.001;
+double powerAt(double soc, double pmax) {
+    if (soc <= KNEE) return pmax;
+    return pmax * (1.0 - (1.0 - END_FRAC) * (std::min(soc, 100.0) - KNEE) / (100.0 - KNEE));
+}
+double socAtNum(double soc, double minutes, double cap, double pmax) {
+    for (double t = 0; t < minutes - 1e-12; t += DT_MIN)
+        soc += 100.0 * powerAt(soc, pmax) / cap * std::min(DT_MIN, minutes - t) / 60.0;
+    return soc;
+}
+double minutesNum(double s0, double s1, double cap, double pmax) {
+    s1 = std::min(s1, 100.0);
+    if (s1 <= s0 || cap <= 0 || pmax <= 0) return 0.0;
+    double t = 0, soc = s0;
+    while (soc < s1) { soc += 100.0 * powerAt(soc, pmax) / cap * DT_MIN / 60.0; t += DT_MIN; }
+    return t;
+}
 RouteInfo mkR(std::string vid, std::string sid, double dist, double time) {
     RouteInfo r; r.vehicle_id = vid; r.station_id = sid;
     r.travel_distance_to_station = dist; r.travel_time_to_station = time; return r;
@@ -130,7 +150,9 @@ int main() {
         // placed best-effort (it charges partially / queues — estimated_wait_time).
         double kwhNeeded = v ? std::max(0.0, (v->target_battery_percent - v->current_battery_percent)
                                               / 100.0 * v->battery_capacity_kwh) : 0.0;
-        double chargeMin = draw > 0 ? kwhNeeded / draw * 60.0 : 1e9;
+        double chargeMin = draw > 0 ? minutesNum(v->current_battery_percent,
+                                                 v->target_battery_percent,
+                                                 v->battery_capacity_kwh, draw) : 1e9;
         const char* note = (chargeMin > horizon + 1e-6) ? "best-effort (slow charger)" : "";
         std::printf("  %-7s  -> %-7s   %2d    %8.2f   %6.1f   %s\n",
                     a.vehicle_id.c_str(), a.station_id.c_str(), a.time_slot, a.est_cost, draw, note);
@@ -160,9 +182,14 @@ int main() {
             int endSlot = std::min(S - 1, std::max(a.time_slot,
                                    (int)std::ceil(finishMin / slotMin - 1e-9) - 1));
             for (int k = a.time_slot; k <= endSlot; ++k) {
+                // grid draw at the start of slot k (the slot's highest), incl. efficiency
+                const double soc = socAtNum(v->current_battery_percent,
+                                            (k - a.time_slot) * slotMin,
+                                            v->battery_capacity_kwh, draw);
+                const double gridKw = powerAt(soc, draw) / ETA;
                 chargerUse[{a.station_id, k}]++;
-                txLoad[{s->transformer_id, k}] += draw;
-                txLoadQ[{s->transformer_id, k}] += qOf(draw, s->charger_power_factor);
+                txLoad[{s->transformer_id, k}] += gridKw;
+                txLoadQ[{s->transformer_id, k}] += qOf(gridKw, s->charger_power_factor);
             }
         }
     }

@@ -25,8 +25,10 @@
 //
 //  Hard constraints (never violated):
 //    - reachability: a car must have the range to reach the station;
-//    - charge power  = min(charger_power_kw, vehicle_max_charge_power_kw);
-//    - a session RESERVES its rated power and one charger in EVERY slot it
+//    - charge power  = min(charger_power_kw, vehicle_max_charge_power_kw) on the
+//      battery side, tapering above 80 % state of charge (CC-CV), and the grid
+//      supplies that / 0.95 (charger efficiency) — see api/app/grid/charging.py;
+//    - a session RESERVES its grid draw and one charger in EVERY slot it
 //      spans (start slot .. the slot charging finishes in), so a start slot is
 //      feasible only if the transformer has that much headroom free and a
 //      charger is free in each of those slots  ->  per (transformer, slot) the
@@ -74,6 +76,57 @@ double tanPhi(double pf, double dflt) {
   return std::sqrt(std::max(0.0, 1.0 - pf * pf)) / pf;
 }
 
+// ---- Battery charging: CC-CV taper + charger efficiency ----------------------
+// Twin of api/app/grid/charging.py (kept identical; tests compare them).
+constexpr double TAPER_KNEE_PCT = 80.0;     // constant power up to this SoC
+constexpr double TAPER_END_FRACTION = 0.10; // power at 100 % SoC, fraction of max
+constexpr double CHARGER_EFFICIENCY = 0.95; // grid AC -> battery
+constexpr double TAPER_SLOPE =
+    (1.0 - TAPER_END_FRACTION) / (100.0 - TAPER_KNEE_PCT); // per % of SoC
+
+// Battery-side charging power at state of charge `soc` (%), max power pmax.
+double batteryPowerKw(double soc, double pmax) {
+  if (soc <= TAPER_KNEE_PCT)
+    return pmax;
+  return pmax * (1.0 - TAPER_SLOPE * (std::min(soc, 100.0) - TAPER_KNEE_PCT));
+}
+
+// Minutes to charge from s0 % to s1 % (closed-form integral of the taper).
+double chargeMinutes(double s0, double s1, double capKwh, double pmax) {
+  s1 = std::min(s1, 100.0);
+  if (s1 <= s0 || capKwh <= 0.0 || pmax <= 0.0)
+    return 0.0;
+  double minutes = 0.0;
+  if (s0 < TAPER_KNEE_PCT) {
+    const double end = std::min(s1, TAPER_KNEE_PCT);
+    minutes += (end - s0) / 100.0 * capKwh / pmax * 60.0;
+    s0 = end;
+  }
+  if (s1 > s0) {
+    const double u0 = 1.0 - TAPER_SLOPE * (s0 - TAPER_KNEE_PCT);
+    const double u1 = 1.0 - TAPER_SLOPE * (s1 - TAPER_KNEE_PCT);
+    minutes += capKwh / (100.0 * pmax * TAPER_SLOPE) * std::log(u0 / u1) * 60.0;
+  }
+  return minutes;
+}
+
+// State of charge (%) after charging `minutes` from s0.
+double socAfter(double s0, double minutes, double capKwh, double pmax) {
+  if (minutes <= 0.0 || capKwh <= 0.0 || pmax <= 0.0)
+    return s0;
+  if (s0 < TAPER_KNEE_PCT) {
+    const double toKnee = (TAPER_KNEE_PCT - s0) / 100.0 * capKwh / pmax * 60.0;
+    if (minutes <= toKnee)
+      return s0 + minutes / 60.0 * pmax / capKwh * 100.0;
+    minutes -= toKnee;
+    s0 = TAPER_KNEE_PCT;
+  }
+  const double u0 = 1.0 - TAPER_SLOPE * (s0 - TAPER_KNEE_PCT);
+  const double u =
+      u0 * std::exp(-minutes / 60.0 * 100.0 * pmax * TAPER_SLOPE / capKwh);
+  return std::min(100.0, TAPER_KNEE_PCT + (1.0 - u) / TAPER_SLOPE);
+}
+
 // Largest extra real power p (kW), drawn at Q/P ratio k, that keeps apparent
 // power within the rating:  (P + p)^2 + (Q + k*p)^2 <= S^2  (S in kVA).
 // Solved exactly as the positive root of a quadratic in p.
@@ -92,7 +145,7 @@ struct Candidate {
   int station_idx = -1;
   int slot = -1;
   int end_slot = -1;     // last slot the session still draws power in (inclusive)
-  double power_kw = 0.0; // rated charge power reserved on the transformer
+  double power_kw = 0.0; // battery-side max power, min(charger, vehicle)
   double convenience =
       0.0;               // travel + wait (+ fleet onward leg); lower is better
   double cost = 0.0;     // est_cost = kWh * slot price; lower is better
@@ -216,6 +269,15 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
     std::fill(freeChargers[s].begin(), freeChargers[s].end(),
               std::max(0, stations[s].available_chargers));
 
+  // Grid power a session draws `offsetMin` minutes after it starts: battery
+  // power at the state of charge reached by then, divided by the efficiency.
+  // This is the highest draw in a slot that starts at that offset.
+  auto gridKwAt = [](const Vehicle &v, double pmax, double offsetMin) {
+    const double soc = socAfter(v.current_battery_percent, offsetMin,
+                                v.battery_capacity_kwh, pmax);
+    return batteryPowerKw(soc, pmax) / CHARGER_EFFICIENCY;
+  };
+
   // ---- Urgency: serve the most desperate vehicle first (max-heap) ---------
   auto urgency = [&](int i) {
     const Vehicle &v = vehicles[i];
@@ -306,7 +368,9 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
           if (basePower < MIN_POWER)
             continue; // can't deliver power
           const double finishMin =
-              slot * slotMinutes + (kwhNeeded / basePower) * 60.0;
+              slot * slotMinutes +
+              chargeMinutes(v.current_battery_percent, v.target_battery_percent,
+                            v.battery_capacity_kwh, basePower);
           if (finishMin > horizonMins + EPS)
             continue; // can't finish in time
           // The session draws power in every slot from `slot` up to the one
@@ -320,8 +384,9 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
           for (int k = slot; k <= endSlot && fits; ++k) {
             if (freeChargers[s][k] < 1)
               fits = false; // every charger busy in slot k
-            else if (tx >= 0 && headroomAt(tx, k, stationK[s]) + EPS < basePower)
-              fits = false; // grid can't fit rated draw in slot k
+            else if (tx >= 0 && headroomAt(tx, k, stationK[s]) + EPS <
+                                    gridKwAt(v, basePower, (k - slot) * slotMinutes))
+              fits = false; // grid can't fit this slot's draw
           }
           if (!fits)
             continue;
@@ -341,8 +406,10 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
       const int s = chosen.station_idx, tx = stationTx[s];
       for (int k = chosen.slot; k <= chosen.end_slot; ++k) {
         if (tx >= 0) { // fits by the gate above
-          evP[tx][k] += chosen.power_kw;
-          evQ[tx][k] += chosen.power_kw * stationK[s];
+          const double kw = gridKwAt(v, chosen.power_kw,
+                                     (k - chosen.slot) * slotMinutes);
+          evP[tx][k] += kw;
+          evQ[tx][k] += kw * stationK[s];
         }
         if (freeChargers[s][k] > 0)
           freeChargers[s][k] -= 1;

@@ -86,3 +86,9 @@ Agree on these EXACT field names. Do not rename them in your own code.
    temperature rises (`api/app/grid/thermal.py`): the highest load that keeps the winding
    hot spot at 98 C, where insulation ages at its normal rate. By default it only derates
    (never above nameplate); `THERMAL_UPRATE_CAP` (e.g. 1.2) allows uprating on cool days.
+5. **Batteries do not charge at constant power.** Above 80 % state of charge (constant-
+   voltage phase) power falls linearly to 10 % of maximum at 100 %, and chargers are about
+   95 % efficient, so the transformer supplies power / 0.95. The engine reserves, in each
+   slot a session spans, the grid power at the start of that slot
+   (`api/app/grid/charging.py` and its C++ twin). `est_cost` is priced on the energy
+   delivered into the battery.

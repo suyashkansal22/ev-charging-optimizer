@@ -134,11 +134,11 @@ def test_kva_rating_binds_where_the_kw_rule_would_not():
 
 
 def test_python_and_cpp_agree_on_how_many_sessions_fit():
-    # The engine may run exactly floor(headroom / 60 kW) sessions at once, where the
+    # The engine may run exactly floor(headroom / grid draw) sessions at once, where the
     # headroom comes from the Python twin of the engine's quadratic.
     for rating in (150.0, 200.0, 250.0, 320.0):
         room = kva_headroom_kw(60.0, 60.0 * tan_phi(0.8, 0.9), rating, tan_phi(0.98, 0.98))
-        fit = int(room // 60.0)
+        fit = int(room // (60.0 / 0.95))           # each session draws 60 kW / efficiency
         rows = ev_engine.solve(*kva_world(one_slot_cars(6), rating=rating, chargers=6,
                                           tx_cap=10_000))
         in_slot0 = sum(1 for r in rows if r["time_slot"] == 0)
@@ -179,3 +179,27 @@ def test_thermal_limit_of_one_is_the_same_as_none():
     w = kva_world(one_slot_cars(4), rating=180.0, tx_cap=10_000)
     w[2][0].thermal_limit_pu_by_slot = [1.0] * SLOTS
     assert ev_engine.solve(*w) == a
+
+
+# ---- realistic charging: CC-CV taper and charger efficiency --------------------------
+
+from api.app.grid import charging  # noqa: E402
+
+
+def test_taper_above_80_percent_makes_sessions_longer():
+    # 60 -> 100 % on a 60 kWh pack at 60 kW: 12 min at full power, then ~31 min of
+    # taper = 3 slots (a constant-power model would say 24 min = 2 slots).
+    minutes = charging.charge_minutes(60, 100, 60, 60)
+    assert 40 < minutes < 60
+    cars = [car("V1", cap=60, now=60, target=100), car("V2", cap=60, now=60, target=100)]
+    rows = ev_engine.solve(*world(cars, chargers=1, tx_cap=1000))
+    assert sorted(r["time_slot"] for r in rows) == [0, 3]
+
+
+def test_transformer_supplies_charger_losses_too():
+    # Two 60 kW sessions draw 2 x 60 / 0.95 = 126 kW from the grid: too much for a
+    # 120 kW limit, although the batteries only receive 120 kW.
+    rows = ev_engine.solve(*world(one_slot_cars(2), chargers=2, tx_cap=120))
+    assert sorted(r["time_slot"] for r in rows) == [0, 1]
+    rows = ev_engine.solve(*world(one_slot_cars(2), chargers=2, tx_cap=127))
+    assert [r["time_slot"] for r in rows] == [0, 0]

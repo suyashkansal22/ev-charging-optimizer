@@ -26,7 +26,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from .grid import thermal
+from .grid import charging, thermal
 from .grid.power import (DEFAULT_BASELINE_PF, DEFAULT_CHARGER_PF, apparent_kva,
                          has_kva_rating, kva_headroom_kw, power_factor, tan_phi)
 
@@ -90,6 +90,7 @@ def build_live_state(vehicles: List[Any],
         horizon_mins = max(horizon_mins, int(_get(f, "horizon_mins", 0) or 0))
     if horizon_mins <= 0:
         horizon_mins = slot_count * 30
+    slot_minutes = horizon_mins / slot_count
 
     def station_tx(sid: str) -> Optional[str]:
         s = stn.get(sid)
@@ -114,18 +115,31 @@ def build_live_state(vehicles: List[Any],
         v = veh.get(vid)
         s = stn.get(sid)
         draw = 0.0
+        profile = [0.0] * slot_count
+        energy_kwh = minutes = 0.0
         if v and s:
             draw = min(float(_get(s, "charger_power_kw", 0.0)),
                        float(_get(v, "vehicle_max_charge_power_kw", 0.0)))
+            cur = float(_get(v, "current_battery_percent", 0.0))
+            tgt = float(_get(v, "target_battery_percent", 100.0))
+            cap = float(_get(v, "battery_capacity_kwh", 0.0))
+            energy_kwh = max(0.0, (min(tgt, 100.0) - cur) / 100.0 * cap)
+            minutes = charging.charge_minutes(cur, tgt, cap, draw)
+            # the session's grid draw in EVERY slot it spans (taper + efficiency)
+            profile = charging.grid_profile_kw(cur, tgt, cap, draw, slot,
+                                               slot_minutes, slot_count)
 
         if 0 <= slot < slot_count and s is not None:
-            station_slot_kw[sid][slot] += draw
-            station_slot_chargers[sid][slot] += 1
+            k_ratio = tan_phi(_get(s, "charger_power_factor", None), DEFAULT_CHARGER_PF)
             tx = station_tx(sid)
-            if tx is not None:
-                tx_slot_kw[tx][slot] += draw
-                tx_slot_kvar[tx][slot] += draw * tan_phi(
-                    _get(s, "charger_power_factor", None), DEFAULT_CHARGER_PF)
+            for k, kw in enumerate(profile):
+                if kw <= 0.0:
+                    continue
+                station_slot_kw[sid][k] += kw
+                station_slot_chargers[sid][k] += 1
+                if tx is not None:
+                    tx_slot_kw[tx][k] += kw
+                    tx_slot_kvar[tx][k] += kw * k_ratio
 
         r = route.get((vid, sid))
         cur_batt = float(_get(v, "current_battery_percent", 0.0)) if v else 0.0
@@ -135,7 +149,11 @@ def build_live_state(vehicles: List[Any],
             "station_id": sid,
             "time_slot": slot,
             "est_cost": _num(est),
-            "assigned_draw_kw": _num(draw, 1),
+            "assigned_draw_kw": _num(draw, 1),                  # battery side, max
+            "grid_draw_kw": _num(max(profile) if profile else 0.0, 1),   # peak from grid
+            "charge_minutes": _num(minutes, 1),
+            "energy_kwh": _num(energy_kwh, 2),                  # into the battery
+            "grid_energy_kwh": _num(energy_kwh / charging.CHARGER_EFFICIENCY, 2),
             "current_battery_percent": _num(cur_batt, 1),
             "target_battery_percent": _num(tgt_batt, 1),
             "urgency": _num(100.0 - cur_batt, 1),           # emptier = more urgent
