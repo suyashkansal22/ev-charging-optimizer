@@ -18,8 +18,9 @@ to plug in** — minimizing cost without exceeding any transformer's capacity.
 viewer** — a city map where cars drive, charge and load up transformers in real time, with a
 clear "smart routing vs. everyone charges at the nearest station" comparison.
 
-The project started as a 5-person team split by folder. **It now has a single builder**, so
-there is no folder ownership: change whatever a task needs, across components.
+The project started as a 5-person team split by folder. **It is now built by two people**
+with no folder ownership: change whatever a task needs, across components — but follow the
+sync workflow in §10 so the two of you never overwrite each other.
 
 ---
 
@@ -152,3 +153,24 @@ keep the stack runnable · keep `solve()` stable · add a test for every fix.
 
 DON'T: rename contract fields · run optimization in the browser · commit secrets or build
 output · swap the engine import for the stub when the C++ module builds.
+
+---
+
+## 10. Working together (two builders)
+
+`main` on GitHub is the single source of truth. Keep it green and keep your copy close to it.
+
+1. **Start every session with a pull:** `git switch main && git pull` (the repo is set to
+   rebase on pull and auto-stash local edits, so this is safe with uncommitted work).
+2. **Small commits, pushed often** — at least every hour or two of work. Before pushing:
+   `git pull` again, run the tests for what you touched, then `git push`.
+3. **Bigger or risky changes** (contract fields, the engine, the world loop) go on a short
+   branch and a pull request so the other person sees them and CI runs first.
+4. **Say what you're working on** before starting (chat/issue) so you don't both edit the same
+   file at once. If you do, `git pull` shows the conflict; fix it, `git add`, `git rebase --continue`.
+5. **Never force-push `main`.**
+6. **Keep the repo out of OneDrive/Dropbox/Google Drive folders.** Sync tools turn files into
+   placeholders that break `docker compose up --build`, and they fight with git.
+7. For live pair programming on the same code, use VS Code **Live Share**.
+
+Agents: always `git pull` before starting work and never push to `main` unless asked.
