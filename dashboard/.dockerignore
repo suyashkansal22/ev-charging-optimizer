@@ -1,0 +1,5 @@
+# The image runs `npm ci` itself. Never copy a host node_modules (it may hold
+# Windows/macOS native binaries) or a stale build into the Linux image.
+node_modules
+dist
+npm-debug.log*

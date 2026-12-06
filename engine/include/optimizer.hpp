@@ -30,12 +30,28 @@ struct Station {
     double charger_power_kw = 0;
     int queue_length = 0;
     double estimated_wait_time = 0;                // minutes
+    double charger_power_factor = 0.98;            // OPTIONAL: pf of the chargers' grid draw
+    // OPTIONAL free chargers per time slot (sessions already booked elsewhere). Empty =
+    // available_chargers in every slot; a shorter list repeats its last value.
+    std::vector<int> available_chargers_by_slot;
 };
 
 struct Transformer {
     std::string transformer_id;
     double transformer_capacity_kw = 0;
     double current_transformer_load_kw = 0;        // baseline (non-EV) load
+    // OPTIONAL electrical rating. When transformer_rating_kva is given (finite, > 0) the
+    // engine limits APPARENT power (kVA) — what actually heats a transformer — instead
+    // of the kW rule above. Absent = NAN -> legacy kW rule (capacity - load).
+    double transformer_rating_kva = NAN;           // nameplate rating, kVA (IS 1180 sizes)
+    double baseline_power_factor = 0.90;           // pf of the non-EV (baseline) load
+    // OPTIONAL thermal limit per time slot, as a multiple of the kVA rating (e.g. 0.95 on
+    // a very hot afternoon), from the IEC 60076-7 thermal model. Empty = 1.0 (nameplate).
+    // A list shorter than the horizon repeats its last value. Used only with a kVA rating.
+    std::vector<double> thermal_limit_pu_by_slot;
+    // OPTIONAL baseline (non-EV, plus already-committed) load per time slot, kW. Empty =
+    // current_transformer_load_kw in every slot; a shorter list repeats its last value.
+    std::vector<double> baseline_load_forecast_kw;
 };
 
 struct RouteInfo {                                 // traffic, one row per (vehicle, station)

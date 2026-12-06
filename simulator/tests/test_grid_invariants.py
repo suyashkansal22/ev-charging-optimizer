@@ -4,9 +4,9 @@ Invariants we enforce after every simulate() call:
   * every Station has available_chargers in [0, number_of_chargers]
   * available_chargers <= number_of_chargers (a latched shed never grows it)
   * queue_length and estimated_wait_time are non-negative
-  * every Transformer has current_transformer_load_kw <= capacity * 1.10
-    (small slack for the snapshot's rounding); if > capacity, the safety
-    latch must have tripped on every station fed by that transformer
+  * loading is apparent power (kVA) over the kVA rating; whenever a transformer is
+    over the load it can carry at the ambient temperature, load management curtails
+    every station on it (and only those)
   * shapes match contracts/schemas.md (no extra fields)
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from grid_model import (
-    Grid, StationCfg, TransformerCfg, simulate,
+    Grid, StationCfg, TransformerCfg, simulate, build_and_run,
     DEFAULT_STATIONS, DEFAULT_TRANSFORMERS,
 )
 
@@ -58,10 +58,13 @@ def test_station_no_unexpected_fields():
                       "queue_length", "estimated_wait_time"}
     transformer_fields = {"transformer_id", "transformer_capacity_kw",
                           "current_transformer_load_kw"}
+    optional_transformer_fields = {"transformer_rating_kva", "baseline_power_factor"}
     for s in stations:
         assert set(s.keys()) == station_fields, f"unexpected station keys: {set(s.keys())}"
     for t in transformers:
-        assert set(t.keys()) == transformer_fields, f"unexpected transformer keys: {set(t.keys())}"
+        keys = set(t.keys())
+        allowed = transformer_fields | optional_transformer_fields
+        assert transformer_fields <= keys <= allowed, f"unexpected transformer keys: {keys}"
 
 
 def test_station_geo_consistency():
@@ -82,23 +85,47 @@ def test_transformer_load_non_negative_quiet():
         assert t["current_transformer_load_kw"] >= 0.0, t
 
 
-def test_overload_triggers_safety_latch():
-    """At plug_rate=5, TX-A should overload (commute peak) -> its stations latched."""
-    stations, transformers, latched = _stress_run(hours=168, plug_rate=5.0)
-    cap_by_id = {t["transformer_id"]: t["transformer_capacity_kw"] for t in transformers}
-    overloaded = {tid for tid, t in zip([t["transformer_id"] for t in transformers],
-                                        transformers)
-                  if t["current_transformer_load_kw"] > cap_by_id[tid]}
-    if not overloaded:
-        pytest.skip("seed/duration produced no overload — pick a heavier load")
-    # every overloaded transformer must have every station it feeds latched
+def _grid(hours=48, plug_rate=5.0, ambient=30.0, seed=42):
+    return build_and_run(DEFAULT_STATIONS, DEFAULT_TRANSFORMERS, hours=hours,
+                         rng_seed=seed, plug_rate_per_hour=plug_rate, ambient_c=ambient)
+
+
+def test_load_management_curtails_only_over_limit_transformers():
+    """Heavy demand: TX-A goes over its limit at times; whenever a transformer is over
+    its limit at the end of the run, every station on it is curtailed, and no station
+    on a transformer within its limit is."""
+    grid, loads = _grid()
+    assert grid.over_limit_minutes.get("TX-A", 0) > 0, "stress run never exceeded the limit"
+    stations, _, latched = grid.emit(loads)
     for st in stations:
-        if st["transformer_id"] in overloaded:
-            assert st["station_id"] in latched, (
-                f"{st['station_id']} feeds an overloaded {st['transformer_id']} "
-                f"but was not safety-latched")
-            # latched station must have available_chargers < number_of_chargers
+        tid = st["transformer_id"]
+        over = grid.loading_pu[tid] > grid.allowed_pu[tid]
+        assert (st["station_id"] in latched) == over, (st, grid.loading_pu[tid])
+        if over:
             assert st["available_chargers"] < st["number_of_chargers"], st
+
+
+def test_loading_is_apparent_power_over_the_kva_rating():
+    grid, loads = _grid(hours=1, plug_rate=0.0)                 # baseline only
+    for tx in grid.transformers:
+        tid = tx.transformer_id
+        expected_kva = loads[tid] / tx.baseline_power_factor   # S = P / pf
+        assert grid.loading_pu[tid] == pytest.approx(expected_kva / tx.transformer_rating_kva)
+
+
+def test_hot_weather_lowers_the_limit_and_raises_hot_spot_and_ageing():
+    cool, _ = _grid(ambient=20.0)
+    hot, _ = _grid(ambient=48.0)
+    assert cool.allowed_pu["TX-A"] == 1.0                      # never above nameplate
+    assert hot.allowed_pu["TX-A"] < 1.0                        # derated in extreme heat
+    assert hot.max_hot_spot_c["TX-A"] > cool.max_hot_spot_c["TX-A"] + 20
+    assert hot.loss_of_life_min["TX-A"] > cool.loss_of_life_min["TX-A"]
+    assert hot.over_limit_minutes.get("TX-A", 0) >= cool.over_limit_minutes.get("TX-A", 0)
+
+
+def test_dedicated_hub_transformer_carries_only_auxiliaries_without_evs():
+    grid, loads = _grid(hours=24, plug_rate=0.0)
+    assert loads["TX-C"] < 0.1 * 400                           # a few % of its rating
 
 
 # ---- determinism -------------------------------------------------------------
@@ -124,9 +151,9 @@ def test_grid_build_runs_keeps_state():
                       [TransformerCfg.from_contract(t) for t in DEFAULT_TRANSFORMERS],
                       rng_seed=11)
     assert len(grid.stations) == 3
-    assert len(grid.transformers) == 2
+    assert len(grid.transformers) == 3
     loads = grid.run(hours=24.0)
-    assert set(loads) == {"TX-A", "TX-B"}
+    assert set(loads) == {"TX-A", "TX-B", "TX-C"}
     assert all(v >= 0 for v in loads.values())
 
 

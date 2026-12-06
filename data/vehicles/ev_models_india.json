@@ -1,0 +1,79 @@
+{
+ "description": "Real Indian electric car models used to give simulated vehicles realistic battery sizes and charging limits. Positions, battery levels and trips stay SIMULATED. Hand-curated from manufacturer and motoring-press specs (no public API exists).",
+ "curated_at": "2026-12-05",
+ "fields": {
+  "battery_kwh": "usable/advertised battery pack size",
+  "dc_max_kw": "maximum DC fast-charging power the car accepts -> vehicle_max_charge_power_kw",
+  "weight": "share used when sampling simulated cars (sums to 1.0)"
+ },
+ "weighting": {
+  "method": "2025 Indian electric-car sales share by brand, split evenly across that brand's models below, renormalised to 1.0 (brands outside this list, ~12% of sales, are left out).",
+  "brand_share_2025": {"Tata Motors": 0.40, "JSW MG Motor": 0.29, "Mahindra": 0.19},
+  "source": "https://www.autocarindia.com/car-news/ev-sales-hit-record-high-in-2025-tata-still-leads-but-share-drops-438730"
+ },
+ "models": [
+  {
+   "model": "Tata Nexon EV 45",
+   "brand": "Tata Motors",
+   "battery_kwh": 45.0,
+   "dc_max_kw": 60.0,
+   "weight": 0.1515,
+   "sources": ["https://ev.tatamotors.com/nexon/ev/specifications.html"],
+   "note": "Tata's spec page: 60 kW DC, 10-80% in ~40 min. Some listings say 50 kW."
+  },
+  {
+   "model": "Tata Punch EV 35",
+   "brand": "Tata Motors",
+   "battery_kwh": 35.0,
+   "dc_max_kw": 50.0,
+   "weight": 0.1515,
+   "sources": ["https://www.cardekho.com/tata/punch-ev"],
+   "note": "50 kW DC, 10-80% in ~56 min (2024-26 model)."
+  },
+  {
+   "model": "Tata Tiago EV 24",
+   "brand": "Tata Motors",
+   "battery_kwh": 24.0,
+   "dc_max_kw": 25.0,
+   "weight": 0.1515,
+   "sources": ["https://www.autocarindia.com/auto-features/tata-punch-tiago-tigor-ev-charging-times-tested-real-world-comparison-435192"],
+   "note": "Sources give 25-30 kW; the conservative 25 kW is used."
+  },
+  {
+   "model": "MG Windsor EV 38",
+   "brand": "JSW MG Motor",
+   "battery_kwh": 38.0,
+   "dc_max_kw": 50.0,
+   "weight": 0.1648,
+   "sources": ["https://www.mgmotor.co.in/vehicles/windsor-ev-electric-car-in-india", "https://zigwheels.com/mg-motor-cars/windsor-ev/specifications"],
+   "note": "50 kW DC, 0-80% in ~55 min. A larger 52.9 kWh pack also exists."
+  },
+  {
+   "model": "MG ZS EV 50.3",
+   "brand": "JSW MG Motor",
+   "battery_kwh": 50.3,
+   "dc_max_kw": 50.0,
+   "weight": 0.1648,
+   "sources": ["https://cardekho.com/compare/mg-windsor-ev-and-mg-zs-ev.htm"],
+   "note": "50 kW DC, 0-80% in ~60 min."
+  },
+  {
+   "model": "Mahindra BE 6 59",
+   "brand": "Mahindra",
+   "battery_kwh": 59.0,
+   "dc_max_kw": 140.0,
+   "weight": 0.1080,
+   "sources": ["https://autocarindia.com/car-news/mahindra-be-6e-xev-9e-battery-power-charging-details-revealed-433618"],
+   "note": "140 kW DC, 20-80% in ~20 min."
+  },
+  {
+   "model": "Mahindra BE 6 79",
+   "brand": "Mahindra",
+   "battery_kwh": 79.0,
+   "dc_max_kw": 175.0,
+   "weight": 0.1079,
+   "sources": ["https://autocarindia.com/car-news/mahindra-be-6e-xev-9e-battery-power-charging-details-revealed-433618"],
+   "note": "175 kW DC, 20-80% in ~20 min."
+  }
+ ]
+}

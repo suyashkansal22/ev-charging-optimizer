@@ -1,0 +1,794 @@
+{
+ "seed": {
+  "assignments": [
+   {
+    "vehicle_id": "EV-101",
+    "station_id": "ST-2",
+    "time_slot": 4,
+    "est_cost": 297.6
+   },
+   {
+    "vehicle_id": "EV-102",
+    "station_id": "ST-2",
+    "time_slot": 3,
+    "est_cost": 192.0
+   },
+   {
+    "vehicle_id": "EV-103",
+    "station_id": "ST-1",
+    "time_slot": 0,
+    "est_cost": 347.7
+   },
+   {
+    "vehicle_id": "EV-104",
+    "station_id": "ST-2",
+    "time_slot": 2,
+    "est_cost": 243.0
+   },
+   {
+    "vehicle_id": "EV-105",
+    "station_id": "ST-2",
+    "time_slot": 3,
+    "est_cost": 247.5
+   }
+  ],
+  "smart_rows": [
+   {
+    "vid": "EV-103",
+    "served": true,
+    "kwh": 36.6,
+    "cost": 347.7,
+    "travel": 3.1,
+    "slot": 0,
+    "station": "ST-1"
+   },
+   {
+    "vid": "EV-101",
+    "served": true,
+    "kwh": 31.0,
+    "cost": 297.6,
+    "travel": 5.3,
+    "slot": 4,
+    "station": "ST-2"
+   },
+   {
+    "vid": "EV-105",
+    "served": false,
+    "kwh": 24.750000000000004,
+    "cost": 247.5,
+    "travel": 2.5,
+    "slot": 3,
+    "station": "ST-2"
+   },
+   {
+    "vid": "EV-102",
+    "served": false,
+    "kwh": 19.2,
+    "cost": 192.0,
+    "travel": 0.5,
+    "slot": 3,
+    "station": "ST-2"
+   },
+   {
+    "vid": "EV-104",
+    "served": true,
+    "kwh": 22.5,
+    "cost": 243.0,
+    "travel": 2.3,
+    "slot": 2,
+    "station": "ST-2"
+   }
+  ],
+  "naive_rows": [
+   {
+    "vid": "EV-101",
+    "served": true,
+    "kwh": 31.0,
+    "cost": 241.8,
+    "travel": 2.4,
+    "slot": 0,
+    "station": "ST-3",
+    "finish": 62.00000000000001
+   },
+   {
+    "vid": "EV-102",
+    "served": false,
+    "kwh": 19.2,
+    "cost": 230.4,
+    "travel": 0.5,
+    "slot": 0,
+    "station": "ST-2",
+    "finish": 164.57142857142858
+   },
+   {
+    "vid": "EV-103",
+    "served": false,
+    "kwh": 36.6,
+    "cost": 369.66,
+    "travel": 2.9,
+    "slot": 4,
+    "station": "ST-3",
+    "finish": 153.2
+   },
+   {
+    "vid": "EV-104",
+    "served": true,
+    "kwh": 22.5,
+    "cost": 270.0,
+    "travel": 2.3,
+    "slot": 0,
+    "station": "ST-2",
+    "finish": 27.0
+   },
+   {
+    "vid": "EV-105",
+    "served": false,
+    "kwh": 24.750000000000004,
+    "cost": 267.3,
+    "travel": 2.5,
+    "slot": 2,
+    "station": "ST-2",
+    "finish": 175.00000000000003
+   }
+  ],
+  "smart": {
+   "n": 5,
+   "served": 3,
+   "energy_kwh": 90.1,
+   "avg_price": 9.86,
+   "mean_travel": 3.6,
+   "peak_util": {
+    "TX-A": 96.0,
+    "TX-B": 75.0
+   },
+   "overload_slots": 0
+  },
+  "naive": {
+   "n": 5,
+   "served": 2,
+   "energy_kwh": 53.5,
+   "avg_price": 9.57,
+   "mean_travel": 2.3,
+   "peak_util": {
+    "TX-A": 94.8,
+    "TX-B": 93.8
+   },
+   "overload_slots": 0
+  },
+  "smart_ev": {
+   "TX-A": [
+    60.0,
+    60.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0
+   ],
+   "TX-B": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "naive_ev": {
+   "TX-A": [
+    57.0,
+    57.0,
+    18.0,
+    18.0,
+    18.0,
+    18.0
+   ],
+   "TX-B": [
+    30.0,
+    30.0,
+    30.0,
+    30.0,
+    30.0,
+    30.0
+   ]
+  }
+ },
+ "forecast12": [
+  {
+   "station_id": "ST-1",
+   "current_price_per_kwh": 9.6,
+   "future_price_per_kwh": [
+    9.26,
+    9.01,
+    8.93,
+    8.96,
+    8.73,
+    9.15,
+    9.41,
+    9.24,
+    9.45,
+    10.19,
+    9.65,
+    9.56
+   ],
+   "horizon_mins": 240
+  },
+  {
+   "station_id": "ST-2",
+   "current_price_per_kwh": 11.89,
+   "future_price_per_kwh": [
+    11.66,
+    11.55,
+    11.48,
+    11.49,
+    11.54,
+    12.01,
+    11.9,
+    12.36,
+    12.06,
+    12.49,
+    12.56,
+    11.82
+   ],
+   "horizon_mins": 240
+  },
+  {
+   "station_id": "ST-3",
+   "current_price_per_kwh": 7.79,
+   "future_price_per_kwh": [
+    7.63,
+    7.54,
+    7.3,
+    7.18,
+    7.21,
+    7.5,
+    8.13,
+    8.03,
+    8.01,
+    7.92,
+    8.18,
+    7.63
+   ],
+   "horizon_mins": 240
+  }
+ ],
+ "scaling": [
+  {
+   "n": 10,
+   "smart": {
+    "n": 10,
+    "served": 9,
+    "energy_kwh": 186.3,
+    "avg_price": 9.99,
+    "mean_travel": 7.8,
+    "peak_util": {
+     "TX-A": 98.8,
+     "TX-B": 79.4
+    },
+    "overload_slots": 0
+   },
+   "naive": {
+    "n": 10,
+    "served": 6,
+    "energy_kwh": 135.0,
+    "avg_price": 10.42,
+    "mean_travel": 4.8,
+    "peak_util": {
+     "TX-A": 162.3,
+     "TX-B": 93.8
+    },
+    "overload_slots": 3
+   }
+  },
+  {
+   "n": 25,
+   "smart": {
+    "n": 25,
+    "served": 14,
+    "energy_kwh": 288.2,
+    "avg_price": 9.28,
+    "mean_travel": 7.2,
+    "peak_util": {
+     "TX-A": 99.1,
+     "TX-B": 93.8
+    },
+    "overload_slots": 0
+   },
+   "naive": {
+    "n": 25,
+    "served": 10,
+    "energy_kwh": 274.8,
+    "avg_price": 10.27,
+    "mean_travel": 5.0,
+    "peak_util": {
+     "TX-A": 186.6,
+     "TX-B": 93.8
+    },
+    "overload_slots": 5
+   },
+   "smart_ev": {
+    "TX-A": [
+     43.0,
+     67.8,
+     61.3,
+     61.3,
+     67.0,
+     67.0,
+     67.0,
+     40.9,
+     51.2,
+     51.2,
+     28.700000000000003,
+     65.2
+    ],
+    "TX-B": [
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0
+    ]
+   },
+   "naive_ev": {
+    "TX-A": [
+     286.4,
+     243.49999999999997,
+     115.3,
+     115.3,
+     80.0,
+     34.1,
+     34.1,
+     19.9,
+     19.9,
+     13.3,
+     13.3,
+     13.3,
+     13.3,
+     13.3,
+     13.3,
+     13.3,
+     54.9,
+     18.5,
+     54.5,
+     54.5,
+     11.5,
+     11.5,
+     11.5,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "TX-B": [
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     11.4,
+     11.4,
+     11.4,
+     11.4,
+     11.3,
+     11.3,
+     11.3,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0,
+     30.0
+    ]
+   },
+   "naive_last_slot": 51
+  },
+  {
+   "n": 50,
+   "smart": {
+    "n": 50,
+    "served": 13,
+    "energy_kwh": 243.2,
+    "avg_price": 9.75,
+    "mean_travel": 6.7,
+    "peak_util": {
+     "TX-A": 99.8,
+     "TX-B": 93.8
+    },
+    "overload_slots": 0
+   },
+   "naive": {
+    "n": 50,
+    "served": 17,
+    "energy_kwh": 493.8,
+    "avg_price": 10.25,
+    "mean_travel": 4.8,
+    "peak_util": {
+     "TX-A": 206.5,
+     "TX-B": 93.8
+    },
+    "overload_slots": 11
+   }
+  },
+  {
+   "n": 100,
+   "smart": {
+    "n": 100,
+    "served": 13,
+    "energy_kwh": 224.7,
+    "avg_price": 10.07,
+    "mean_travel": 7.2,
+    "peak_util": {
+     "TX-A": 99.6,
+     "TX-B": 81.3
+    },
+    "overload_slots": 0
+   },
+   "naive": {
+    "n": 100,
+    "served": 18,
+    "energy_kwh": 414.9,
+    "avg_price": 10.08,
+    "mean_travel": 4.1,
+    "peak_util": {
+     "TX-A": 185.0,
+     "TX-B": 93.8
+    },
+    "overload_slots": 25
+   }
+  },
+  {
+   "n": 200,
+   "smart": {
+    "n": 200,
+    "served": 14,
+    "energy_kwh": 271.3,
+    "avg_price": 9.75,
+    "mean_travel": 6.5,
+    "peak_util": {
+     "TX-A": 99.9,
+     "TX-B": 93.8
+    },
+    "overload_slots": 0
+   },
+   "naive": {
+    "n": 200,
+    "served": 16,
+    "energy_kwh": 396.9,
+    "avg_price": 10.74,
+    "mean_travel": 4.1,
+    "peak_util": {
+     "TX-A": 163.7,
+     "TX-B": 93.8
+    },
+    "overload_slots": 68
+   }
+  }
+ ],
+ "time_of_day": [
+  {
+   "time": "03:00",
+   "shape": 0.874,
+   "base": {
+    "TX-A": 174.8,
+    "TX-B": 111.9
+   },
+   "headroom": 123.3,
+   "n": 50,
+   "served": 14,
+   "energy_kwh": 249.1,
+   "avg_price": 9.79,
+   "mean_travel": 7.0,
+   "peak_util": {
+    "TX-A": 99.6,
+    "TX-B": 88.7
+   },
+   "overload_slots": 0
+  },
+  {
+   "time": "10:00",
+   "shape": 0.956,
+   "base": {
+    "TX-A": 191.1,
+    "TX-B": 122.3
+   },
+   "headroom": 96.6,
+   "n": 50,
+   "served": 13,
+   "energy_kwh": 272.4,
+   "avg_price": 9.42,
+   "mean_travel": 7.8,
+   "peak_util": {
+    "TX-A": 99.7,
+    "TX-B": 95.2
+   },
+   "overload_slots": 0
+  },
+  {
+   "time": "14:00",
+   "shape": 0.997,
+   "base": {
+    "TX-A": 199.5,
+    "TX-B": 127.7
+   },
+   "headroom": 82.8,
+   "n": 50,
+   "served": 13,
+   "energy_kwh": 249.9,
+   "avg_price": 9.43,
+   "mean_travel": 8.0,
+   "peak_util": {
+    "TX-A": 99.8,
+    "TX-B": 98.6
+   },
+   "overload_slots": 0
+  },
+  {
+   "time": "19:00",
+   "shape": 0.957,
+   "base": {
+    "TX-A": 191.5,
+    "TX-B": 122.5
+   },
+   "headroom": 96.0,
+   "n": 50,
+   "served": 13,
+   "energy_kwh": 272.4,
+   "avg_price": 9.42,
+   "mean_travel": 7.8,
+   "peak_util": {
+    "TX-A": 99.8,
+    "TX-B": 95.3
+   },
+   "overload_slots": 0
+  },
+  {
+   "time": "23:00",
+   "shape": 0.971,
+   "base": {
+    "TX-A": 194.2,
+    "TX-B": 124.3
+   },
+   "headroom": 91.5,
+   "n": 50,
+   "served": 13,
+   "energy_kwh": 249.9,
+   "avg_price": 9.43,
+   "mean_travel": 8.0,
+   "peak_util": {
+    "TX-A": 97.7,
+    "TX-B": 96.4
+   },
+   "overload_slots": 0
+  }
+ ],
+ "runtime": [
+  {
+   "n": 100,
+   "m": 50,
+   "slots": 12,
+   "pairs": 5000,
+   "seconds": 0.0268,
+   "served": 100
+  },
+  {
+   "n": 250,
+   "m": 50,
+   "slots": 12,
+   "pairs": 12500,
+   "seconds": 0.0708,
+   "served": 248
+  },
+  {
+   "n": 500,
+   "m": 50,
+   "slots": 12,
+   "pairs": 25000,
+   "seconds": 0.1447,
+   "served": 484
+  },
+  {
+   "n": 1000,
+   "m": 50,
+   "slots": 12,
+   "pairs": 50000,
+   "seconds": 0.4178,
+   "served": 659
+  },
+  {
+   "n": 2000,
+   "m": 50,
+   "slots": 12,
+   "pairs": 100000,
+   "seconds": 0.4892,
+   "served": 750
+  },
+  {
+   "n": 4000,
+   "m": 50,
+   "slots": 12,
+   "pairs": 200000,
+   "seconds": 1.2146,
+   "served": 746
+  }
+ ],
+ "substation_count": 50,
+ "deterministic": true,
+ "forecaster": {
+  "mae_model": [
+   0.272,
+   0.282,
+   0.262,
+   0.266,
+   0.279,
+   0.287
+  ],
+  "mae_persistence": [
+   0.398,
+   0.49,
+   0.572,
+   0.62,
+   0.655,
+   0.647
+  ],
+  "train_hours": 336,
+  "test_hours": 48
+ },
+ "grid_sim": {
+  "0.5": {
+   "peak": {
+    "TX-A": 155.0,
+    "TX-B": 98.8
+   },
+   "latched_station_minutes": 310,
+   "completed": 38
+  },
+  "1": {
+   "peak": {
+    "TX-A": 165.0,
+    "TX-B": 117.5
+   },
+   "latched_station_minutes": 798,
+   "completed": 73
+  },
+  "2": {
+   "peak": {
+    "TX-A": 203.0,
+    "TX-B": 136.2
+   },
+   "latched_station_minutes": 2231,
+   "completed": 157
+  },
+  "4": {
+   "peak": {
+    "TX-A": 233.0,
+    "TX-B": 135.4
+   },
+   "latched_station_minutes": 3037,
+   "completed": 291
+  }
+ },
+ "demand": {
+  "coverage": {
+   "from": "2024-01-01T00:00:00",
+   "to": "2025-06-24T23:00:00",
+   "hourly_samples": 12984,
+   "region": "All-India (used as the shape proxy for Chandigarh)",
+   "timezone": "IST (Asia/Kolkata), as published"
+  },
+  "stats": {
+   "min": 97065.3,
+   "max": 248688.2,
+   "mean": 194010.0
+  },
+  "sens": {
+   "model": "daily_demand = a + b * max(0, T_mean - base_c)",
+   "base_c": 22.5,
+   "pct_of_mean_demand_per_c": 1.226,
+   "r_squared": 0.569,
+   "days_used": 541,
+   "temperature_source": "Open-Meteo historical archive (Chandigarh 30.73N 76.78E), CC BY 4.0 \u2014 https://open-meteo.com/",
+   "note": "All-India demand against Chandigarh temperature: a proxy for how strongly heat drives electricity demand, not a local measurement."
+  }
+ },
+ "ev_models": [
+  {
+   "model": "Tata Nexon EV 45",
+   "brand": "Tata Motors",
+   "battery_kwh": 45.0,
+   "dc_max_kw": 60.0,
+   "weight": 0.1515,
+   "sources": [
+    "https://ev.tatamotors.com/nexon/ev/specifications.html"
+   ],
+   "note": "Tata's spec page: 60 kW DC, 10-80% in ~40 min. Some listings say 50 kW."
+  },
+  {
+   "model": "Tata Punch EV 35",
+   "brand": "Tata Motors",
+   "battery_kwh": 35.0,
+   "dc_max_kw": 50.0,
+   "weight": 0.1515,
+   "sources": [
+    "https://www.cardekho.com/tata/punch-ev"
+   ],
+   "note": "50 kW DC, 10-80% in ~56 min (2024-26 model)."
+  },
+  {
+   "model": "Tata Tiago EV 24",
+   "brand": "Tata Motors",
+   "battery_kwh": 24.0,
+   "dc_max_kw": 25.0,
+   "weight": 0.1515,
+   "sources": [
+    "https://www.autocarindia.com/auto-features/tata-punch-tiago-tigor-ev-charging-times-tested-real-world-comparison-435192"
+   ],
+   "note": "Sources give 25-30 kW; the conservative 25 kW is used."
+  },
+  {
+   "model": "MG Windsor EV 38",
+   "brand": "JSW MG Motor",
+   "battery_kwh": 38.0,
+   "dc_max_kw": 50.0,
+   "weight": 0.1648,
+   "sources": [
+    "https://www.mgmotor.co.in/vehicles/windsor-ev-electric-car-in-india",
+    "https://zigwheels.com/mg-motor-cars/windsor-ev/specifications"
+   ],
+   "note": "50 kW DC, 0-80% in ~55 min. A larger 52.9 kWh pack also exists."
+  },
+  {
+   "model": "MG ZS EV 50.3",
+   "brand": "JSW MG Motor",
+   "battery_kwh": 50.3,
+   "dc_max_kw": 50.0,
+   "weight": 0.1648,
+   "sources": [
+    "https://cardekho.com/compare/mg-windsor-ev-and-mg-zs-ev.htm"
+   ],
+   "note": "50 kW DC, 0-80% in ~60 min."
+  },
+  {
+   "model": "Mahindra BE 6 59",
+   "brand": "Mahindra",
+   "battery_kwh": 59.0,
+   "dc_max_kw": 140.0,
+   "weight": 0.108,
+   "sources": [
+    "https://autocarindia.com/car-news/mahindra-be-6e-xev-9e-battery-power-charging-details-revealed-433618"
+   ],
+   "note": "140 kW DC, 20-80% in ~20 min."
+  },
+  {
+   "model": "Mahindra BE 6 79",
+   "brand": "Mahindra",
+   "battery_kwh": 79.0,
+   "dc_max_kw": 175.0,
+   "weight": 0.1079,
+   "sources": [
+    "https://autocarindia.com/car-news/mahindra-be-6e-xev-9e-battery-power-charging-details-revealed-433618"
+   ],
+   "note": "175 kW DC, 20-80% in ~20 min."
+  }
+ ]
+}

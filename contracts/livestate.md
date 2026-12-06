@@ -36,7 +36,7 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 
 ```jsonc
 {
-  "schema_version": 1,
+  "schema_version": 4,
   "generated_at": "2026-07-06T12:00:00+00:00",   // ISO-8601 UTC, or null if never run
 
   "meta": {
@@ -56,6 +56,10 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
       "time_slot": 0,           // when to plug in
       "est_cost": 241.80,
       "assigned_draw_kw": 30.0, // min(charger_power_kw, vehicle_max_charge_power_kw)
+      "grid_draw_kw": 31.6,     // peak power from the transformer (charger 95 % efficient)
+      "charge_minutes": 62.0,   // CC-CV: full power to 80 %, tapering above
+      "energy_kwh": 31.0,       // into the battery
+      "grid_energy_kwh": 32.63, // drawn from the grid
       "current_battery_percent": 18.0,
       "target_battery_percent": 80.0,
       "urgency": 82.0,          // 100 - current_battery_percent (emptier = higher)
@@ -81,13 +85,41 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
   "transformers": [             // the grid-stress heatmap
     {
       "transformer_id": "TX-A",
-      "capacity_kw": 250.0,
-      "baseline_load_kw": 180.0,          // non-EV load
-      "headroom_kw": 70.0,
-      "ev_load_by_slot_kw":    [0.0, 7.0, 0.0, 50.0, 11.0, 0.0],
-      "total_load_by_slot_kw": [180.0, 187.0, 180.0, 230.0, 191.0, 180.0], // baseline + EV
-      "utilisation_by_slot_pct": [72.0, 74.8, 72.0, 92.0, 76.4, 72.0],     // total / capacity
-      "peak_utilisation_pct": 92.0
+      "capacity_kw": 368.0,               // legacy kW limit (used only without a rating)
+      "rating_kva": 400.0,                // nameplate kVA, or null if not given
+      "limit_basis": "kva",               // "kva" (rating given) or "kw" (legacy rule)
+      "baseline_power_factor": 0.92,
+      "baseline_load_kw": 250.0,          // non-EV load
+      "headroom_kw": 127.5,               // kW of chargers (pf 0.98) that still fit
+      "ev_load_by_slot_kw":    [0.0, 60.0, 0.0, 120.0, 60.0, 0.0],
+      "total_load_by_slot_kw": [250.0, 310.0, 250.0, 370.0, 310.0, 250.0], // baseline + EV
+      "total_kva_by_slot":     [271.7, 331.9, 271.7, 392.5, 331.9, 271.7], // sqrt(P^2+Q^2)
+      "power_factor_by_slot":  [0.92, 0.934, 0.92, 0.943, 0.934, 0.92],
+      "utilisation_by_slot_pct": [67.9, 83.0, 67.9, 98.1, 83.0, 67.9],     // kVA / rating
+      "peak_utilisation_pct": 98.1,
+      "thermal": {                        // IEC 60076-7 projection; null without rating/ambient
+        "model": "IS 1180 >=250 kVA rises (40 K oil / 45 K winding), IEC 60076-7 ...",
+        "ambient_c": 31.0,
+        "allowed_load_pu_by_slot": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],  // thermal limit / nameplate
+        "load_pu_by_slot":         [0.679, 0.83, 0.679, 0.981, 0.83, 0.679],
+        "top_oil_c_by_slot":       [55.3, 56.0, 56.0, 57.4, 57.9, 57.7],  // end of slot
+        "hot_spot_c_by_slot":      [63.0, 66.5, 63.8, 71.0, 68.7, 65.5],  // winding, C
+        "ageing_rate_by_slot":     [0.018, 0.026, 0.019, 0.044, 0.034, 0.023], // 1 = normal
+        "loss_of_life_min": 3.18,          // insulation life used over the horizon...
+        "horizon_min": 120.0,              // ...compared with this much at normal ageing
+        "limits": {"current_pu": 1.5, "hot_spot_c": 120.0, "top_oil_c": 105.0}
+      },
+      "network": {                        // LV load flow per slot (grid/feeder.py); null w/o rating
+        "voltage_limits_pu": [0.94, 1.06],              // +/-6 % of 400 V
+        "lv_bus_voltage_pu_by_slot": [1.0081, ...],     // transformer LV terminals
+        "min_voltage_pu_by_slot": [0.977, ...],         // lowest node anywhere
+        "min_residential_voltage_pu_by_slot": [0.977, ...],  // far end of house feeders
+        "station_voltage_pu_by_slot": {"ST-1": [1.0081, ...]},
+        "transformer_loss_kw_by_slot": [1.89, ...],     // core + copper
+        "line_loss_kw_by_slot": [5.95, ...],            // all LV cables
+        "voltage_ok_by_slot": [true, ...],
+        "converged": true                              // false = load beyond the network
+      }
     }
   ],
 
@@ -105,10 +137,16 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 - Colour stations by `peak_projected_load_kw` (or per-slot with a time scrubber over
   `load_by_slot_kw`). Colour transformers by `utilisation_by_slot_pct` — that's the
   "is the grid getting hot?" signal.
+- Transformer loading is **kVA / rating** when `limit_basis` is `"kva"` (what heats the
+  windings), and kW / `capacity_kw` for transformers without a kVA rating.
+- `network` shows what EV charging does to the neighbours' voltage: colour the feeders by
+  `min_residential_voltage_pu_by_slot` against `voltage_limits_pu`.
+- `thermal` turns loading into temperature: colour by `hot_spot_c_by_slot` against
+  `limits.hot_spot_c` (120 C), and show `loss_of_life_min / horizon_min` as "ageing x normal".
 - Every `*_by_slot*` array has length `meta.slot_count`; index them by a vehicle's
   `time_slot`.
-- The load numbers are a **projection for visualisation** (each assigned car's rated
-  draw summed per slot). The engine is the authority on feasibility; this view just makes
+- The load numbers are a **projection for visualisation**: each assigned session's grid
+  draw (CC-CV taper, 95 % charger efficiency) in every slot it spans, summed. The engine is the authority on feasibility; this view just makes
   grid stress legible.
 
 ### Notes for the API (Person 2)

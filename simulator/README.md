@@ -109,8 +109,8 @@ powershell simulator/tests/smoke.ps1       # native Windows
 | Decision | Choice | Why |
 |----------|--------|-----|
 | Grid model | **SimPy** (per roadmap Page 3) | Discrete-event sim, deterministic with seeded RNG, models transformer thermal envelope + a per-station plug/unplug queue |
-| Grid depth | **Load-projection + thermal envelope** (Depth-2) | Realistic `current_transformer_load_kw` and a safety latch that triggers when the parent's load > capacity — gives the dashboard's heatmap non-trivial data |
-| Overload safety latch | Shed 50 % of chargers, mark `available_chargers` reduced | Mirrors utility-side load shedding; pushes visible stress onto the dashboard's `safeness_proxy` view |
+| Grid depth | **kVA loading + IEC 60076-7 thermal model** | Loading is apparent power over the kVA rating (real + reactive power, per-load power factor). Every minute the top-oil and hot-spot temperatures and insulation ageing advance (`api/app/grid/thermal.py`, IS 1180 rises; `--ambient` sets the air temperature) |
+| Charge-point load management | Curtail 50 % of a station's chargers while its transformer is over the load it can carry at that ambient without ageing faster than normal | Utilities don't shed individual chargers; the charge-point operator's controller (OCPP smart charging) does. Reduces `available_chargers` |
 | Price model | **GradientBoostingRegressor** (per-station, multi-output) | Interview-grade: deterministic-ish, explainable vs. accuracy, well-understood |
 | Synthetic history | 14 days × 24 h, daily cycle + weekday + noise | Reproducible; swappable for a real CSV/DB feed without changing the module's surface |
 | Vehicle generator | Geographically clustered around stations, urgency-sorted | The demo never needs real cars — this fires arbitrary numbers of "demand" objects |

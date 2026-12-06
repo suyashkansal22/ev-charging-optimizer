@@ -1,0 +1,494 @@
+{
+ "description": "IS 1180 (Part 1) three-phase mineral-oil distribution transformers: standard ratings, recommended impedance at 75 C, maximum total losses by energy-efficiency level, and temperature-rise limits.",
+ "source": {
+  "publisher": "Bureau of Indian Standards (BIS)",
+  "title": "Overview of Indian Standards on transformers (IS 1180 series)",
+  "url": "https://www.bis.gov.in/wp-content/uploads/2022/04/Transformers-_compressed.pdf",
+  "standard": "IS 1180 (Part 1):2014"
+ },
+ "temperature_rise_limits_k": {
+  "note": "Over ambient. Mineral oil, three-phase.",
+  "up_to_200_kva": {
+   "top_oil": 35,
+   "winding": 40
+  },
+  "250_to_2500_kva": {
+   "top_oil": 40,
+   "winding": 45
+  }
+ },
+ "standard_ratings_kva": [
+  6.3,
+  10,
+  16,
+  20,
+  25,
+  40,
+  63,
+  100,
+  160,
+  200,
+  250,
+  315,
+  400,
+  500,
+  630,
+  800,
+  1000,
+  1250,
+  1600,
+  2000,
+  2500
+ ],
+ "non_preferred_ratings_kva": [
+  6.3,
+  10,
+  20,
+  40
+ ],
+ "how_losses_split": "Total loss at load fraction k is P0 + k^2 * Pk, so from the 50% and 100% figures: Pk = (P100 - P50) / 0.75 and P0 = P100 - Pk.",
+ "three_phase": [
+  {
+   "rating_kva": 16,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 135.0,
+     "total_loss_w_at_100pct": 440.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 120.0,
+     "total_loss_w_at_100pct": 400.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 108.0,
+     "total_loss_w_at_100pct": 364.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 97.0,
+     "total_loss_w_at_100pct": 331.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 87.0,
+     "total_loss_w_at_100pct": 301.0
+    }
+   }
+  },
+  {
+   "rating_kva": 25,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 190.0,
+     "total_loss_w_at_100pct": 635.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 175.0,
+     "total_loss_w_at_100pct": 595.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 158.0,
+     "total_loss_w_at_100pct": 541.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 142.0,
+     "total_loss_w_at_100pct": 493.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 128.0,
+     "total_loss_w_at_100pct": 448.0
+    }
+   }
+  },
+  {
+   "rating_kva": 63,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 340.0,
+     "total_loss_w_at_100pct": 1140.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 300.0,
+     "total_loss_w_at_100pct": 1050.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 270.0,
+     "total_loss_w_at_100pct": 956.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 243.0,
+     "total_loss_w_at_100pct": 870.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 219.0,
+     "total_loss_w_at_100pct": 791.0
+    }
+   }
+  },
+  {
+   "rating_kva": 100,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 475.0,
+     "total_loss_w_at_100pct": 1650.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 435.0,
+     "total_loss_w_at_100pct": 1500.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 392.0,
+     "total_loss_w_at_100pct": 1365.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 352.0,
+     "total_loss_w_at_100pct": 1242.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 317.0,
+     "total_loss_w_at_100pct": 1130.0
+    }
+   }
+  },
+  {
+   "rating_kva": 160,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 670.0,
+     "total_loss_w_at_100pct": 1950.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 570.0,
+     "total_loss_w_at_100pct": 1700.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 513.0,
+     "total_loss_w_at_100pct": 1547.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 462.0,
+     "total_loss_w_at_100pct": 1408.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 416.0,
+     "total_loss_w_at_100pct": 1281.0
+    }
+   }
+  },
+  {
+   "rating_kva": 200,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 780.0,
+     "total_loss_w_at_100pct": 2300.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 670.0,
+     "total_loss_w_at_100pct": 2100.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 603.0,
+     "total_loss_w_at_100pct": 1911.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 543.0,
+     "total_loss_w_at_100pct": 1739.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 488.0,
+     "total_loss_w_at_100pct": 1582.0
+    }
+   }
+  },
+  {
+   "rating_kva": 250,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 980.0,
+     "total_loss_w_at_100pct": 2930.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 920.0,
+     "total_loss_w_at_100pct": 2700.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 864.0,
+     "total_loss_w_at_100pct": 2488.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 811.0,
+     "total_loss_w_at_100pct": 2293.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 761.0,
+     "total_loss_w_at_100pct": 2113.0
+    }
+   }
+  },
+  {
+   "rating_kva": 315,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 1025.0,
+     "total_loss_w_at_100pct": 3100.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 955.0,
+     "total_loss_w_at_100pct": 2750.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 890.0,
+     "total_loss_w_at_100pct": 2440.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 829.0,
+     "total_loss_w_at_100pct": 2164.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 772.0,
+     "total_loss_w_at_100pct": 1920.0
+    }
+   }
+  },
+  {
+   "rating_kva": 400,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 1225.0,
+     "total_loss_w_at_100pct": 3450.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 1150.0,
+     "total_loss_w_at_100pct": 3330.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 1080.0,
+     "total_loss_w_at_100pct": 3214.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 1013.0,
+     "total_loss_w_at_100pct": 3102.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 951.0,
+     "total_loss_w_at_100pct": 2994.0
+    }
+   }
+  },
+  {
+   "rating_kva": 500,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 1510.0,
+     "total_loss_w_at_100pct": 4300.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 1430.0,
+     "total_loss_w_at_100pct": 4100.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 1354.0,
+     "total_loss_w_at_100pct": 3909.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 1282.0,
+     "total_loss_w_at_100pct": 3727.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 1215.0,
+     "total_loss_w_at_100pct": 3554.0
+    }
+   }
+  },
+  {
+   "rating_kva": 630,
+   "impedance_pct": 4.5,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 1860.0,
+     "total_loss_w_at_100pct": 5300.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 1745.0,
+     "total_loss_w_at_100pct": 4850.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 1637.0,
+     "total_loss_w_at_100pct": 4438.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 1536.0,
+     "total_loss_w_at_100pct": 4061.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 1441.0,
+     "total_loss_w_at_100pct": 3717.0
+    }
+   }
+  },
+  {
+   "rating_kva": 800,
+   "impedance_pct": 5.0,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 2287.0,
+     "total_loss_w_at_100pct": 6403.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 2147.0,
+     "total_loss_w_at_100pct": 5838.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 2015.0,
+     "total_loss_w_at_100pct": 5323.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 1892.0,
+     "total_loss_w_at_100pct": 4853.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 1776.0,
+     "total_loss_w_at_100pct": 4425.0
+    }
+   }
+  },
+  {
+   "rating_kva": 1000,
+   "impedance_pct": 5.0,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 2790.0,
+     "total_loss_w_at_100pct": 7700.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 2620.0,
+     "total_loss_w_at_100pct": 7000.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 2460.0,
+     "total_loss_w_at_100pct": 6364.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 2310.0,
+     "total_loss_w_at_100pct": 5785.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 2170.0,
+     "total_loss_w_at_100pct": 5259.0
+    }
+   }
+  },
+  {
+   "rating_kva": 1250,
+   "impedance_pct": 5.0,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 3300.0,
+     "total_loss_w_at_100pct": 9200.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 3220.0,
+     "total_loss_w_at_100pct": 8400.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 3142.0,
+     "total_loss_w_at_100pct": 7670.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 3066.0,
+     "total_loss_w_at_100pct": 7003.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 2991.0,
+     "total_loss_w_at_100pct": 6394.0
+    }
+   }
+  },
+  {
+   "rating_kva": 1600,
+   "impedance_pct": 6.25,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 4200.0,
+     "total_loss_w_at_100pct": 11800.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 3970.0,
+     "total_loss_w_at_100pct": 11300.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 3753.0,
+     "total_loss_w_at_100pct": 10821.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 3547.0,
+     "total_loss_w_at_100pct": 10363.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 3353.0,
+     "total_loss_w_at_100pct": 9924.0
+    }
+   }
+  },
+  {
+   "rating_kva": 2000,
+   "impedance_pct": 6.25,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 5050.0,
+     "total_loss_w_at_100pct": 15000.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 4790.0,
+     "total_loss_w_at_100pct": 14100.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 4543.0,
+     "total_loss_w_at_100pct": 13254.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 4309.0,
+     "total_loss_w_at_100pct": 12459.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 4088.0,
+     "total_loss_w_at_100pct": 11711.0
+    }
+   }
+  },
+  {
+   "rating_kva": 2500,
+   "impedance_pct": 6.25,
+   "max_total_loss_w": {
+    "1": {
+     "total_loss_w_at_50pct": 6150.0,
+     "total_loss_w_at_100pct": 18500.0
+    },
+    "2": {
+     "total_loss_w_at_50pct": 5900.0,
+     "total_loss_w_at_100pct": 17500.0
+    },
+    "3": {
+     "total_loss_w_at_50pct": 5660.0,
+     "total_loss_w_at_100pct": 16554.0
+    },
+    "4": {
+     "total_loss_w_at_50pct": 5430.0,
+     "total_loss_w_at_100pct": 15659.0
+    },
+    "5": {
+     "total_loss_w_at_50pct": 5209.0,
+     "total_loss_w_at_100pct": 14813.0
+    }
+   }
+  }
+ ]
+}

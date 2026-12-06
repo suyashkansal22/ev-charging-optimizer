@@ -1,0 +1,81 @@
+{
+ "description": "Hourly air temperature (2 m) in Chandigarh on the grid study's design days, IST hours 00..23.",
+ "source": {
+  "publisher": "Open-Meteo historical weather API",
+  "url": "https://open-meteo.com/",
+  "license": "CC BY 4.0"
+ },
+ "location": {
+  "lat": 30.7333,
+  "lon": 76.7794
+ },
+ "fetched_at": "2026-12-06T10:53:32+00:00",
+ "days": {
+  "summer": {
+   "date": "2024-06-12",
+   "weekday": "Wednesday",
+   "hourly_temperature_c": [
+    29.6,
+    29.4,
+    28.5,
+    27.5,
+    26.7,
+    26.7,
+    28.4,
+    31.7,
+    34.4,
+    37.4,
+    39.5,
+    41.0,
+    42.2,
+    43.0,
+    43.3,
+    43.1,
+    42.7,
+    41.9,
+    39.7,
+    36.6,
+    35.0,
+    34.3,
+    33.5,
+    31.7
+   ],
+   "min_c": 26.7,
+   "max_c": 43.3,
+   "mean_c": 35.32
+  },
+  "winter": {
+   "date": "2024-12-11",
+   "weekday": "Wednesday",
+   "hourly_temperature_c": [
+    11.0,
+    10.3,
+    9.8,
+    9.4,
+    9.3,
+    9.3,
+    9.0,
+    9.4,
+    11.2,
+    13.7,
+    16.1,
+    17.9,
+    19.2,
+    20.0,
+    19.8,
+    18.8,
+    16.8,
+    14.1,
+    14.6,
+    13.9,
+    13.2,
+    12.5,
+    11.9,
+    11.3
+   ],
+   "min_c": 9.0,
+   "max_c": 20.0,
+   "mean_c": 13.44
+  }
+ }
+}
