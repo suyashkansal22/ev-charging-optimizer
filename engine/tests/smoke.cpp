@@ -192,13 +192,17 @@ int main() {
             const double Q = qOf(t->current_transformer_load_kw, t->baseline_power_factor)
                            + txLoadQ[kv.first];
             const double Skva = std::sqrt(P * P + Q * Q);
+            // allowed kVA = rating x thermal limit for the slot (1.0 when none given)
+            const auto& lim = t->thermal_limit_pu_by_slot;
+            const double f = lim.empty() ? 1.0
+                           : lim[std::min<std::size_t>(kv.first.second, lim.size() - 1)];
+            const double allowed = t->transformer_rating_kva * f;
             std::printf("    %s slot %d : %.1f kW, %.1f kvar -> %.1f / %.0f kVA (%.1f %%)\n",
                         kv.first.first.c_str(), kv.first.second, P, Q, Skva,
-                        t->transformer_rating_kva, 100.0 * Skva / t->transformer_rating_kva);
-            if (Skva > t->transformer_rating_kva + EPS) {
-                std::printf("  [FAIL] %s slot %d %.2f kVA > %.0f kVA rating\n",
-                            kv.first.first.c_str(), kv.first.second, Skva,
-                            t->transformer_rating_kva); ++fails;
+                        allowed, 100.0 * Skva / t->transformer_rating_kva);
+            if (Skva > allowed + EPS) {
+                std::printf("  [FAIL] %s slot %d %.2f kVA > %.1f kVA allowed\n",
+                            kv.first.first.c_str(), kv.first.second, Skva, allowed); ++fails;
             }
         } else {
             const double cap = t->transformer_capacity_kw;

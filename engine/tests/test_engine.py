@@ -159,3 +159,23 @@ def test_invalid_power_factor_falls_back_to_the_default():
     bad = ev_engine.solve(*kva_world(one_slot_cars(3), rating=150.0, base_pf=0.0,
                                      charger_pf=7.0))
     assert good == bad
+
+
+# ---- thermal limit per slot (IEC 60076-7 derating on hot days) -----------------------
+
+def test_thermal_limit_scales_the_kva_rating_per_slot():
+    # 200 kVA, baseline 60 kW at pf 0.8. At 1.0 pu two 60 kW sessions fit together;
+    # a 0.75 pu thermal limit in slot 0 leaves room for only one there.
+    two = ev_engine.solve(*kva_world(one_slot_cars(2), rating=200.0, tx_cap=10_000))
+    assert [r["time_slot"] for r in two] == [0, 0]
+    w = kva_world(one_slot_cars(2), rating=200.0, tx_cap=10_000)
+    w[2][0].thermal_limit_pu_by_slot = [0.75, 1.0]           # shorter list: last value repeats
+    derated = ev_engine.solve(*w)
+    assert sorted(r["time_slot"] for r in derated) == [0, 1]
+
+
+def test_thermal_limit_of_one_is_the_same_as_none():
+    a = ev_engine.solve(*kva_world(one_slot_cars(4), rating=180.0, tx_cap=10_000))
+    w = kva_world(one_slot_cars(4), rating=180.0, tx_cap=10_000)
+    w[2][0].thermal_limit_pu_by_slot = [1.0] * SLOTS
+    assert ev_engine.solve(*w) == a

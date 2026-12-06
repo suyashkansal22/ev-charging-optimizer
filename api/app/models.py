@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Annotated, Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -40,6 +40,9 @@ class Transformer(BaseModel):
     # (what heats the transformer) instead of kW; absent -> the legacy kW rule.
     transformer_rating_kva: Optional[float] = Field(None, gt=0)
     baseline_power_factor: float = Field(0.90, gt=0, le=1)   # pf of the non-EV load
+    # OPTIONAL per-slot thermal limit as a multiple of the kVA rating (IEC 60076-7 model;
+    # e.g. 0.95 on a 46 C afternoon). Absent = 1.0. Shorter than the horizon -> last value.
+    thermal_limit_pu_by_slot: Optional[List[Annotated[float, Field(ge=0)]]] = None
 
 
 class RouteInfo(BaseModel):

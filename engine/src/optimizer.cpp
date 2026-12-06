@@ -36,6 +36,8 @@
 //      Q = P * tan(acos(pf)) for the baseline load and for each charger. A
 //      transformer heats with its current, i.e. with kVA, not with kW alone.
 //      Without a rating the legacy kW rule applies (capacity - baseline load);
+//      the rating can be scaled per slot by thermal_limit_pu_by_slot (the
+//      IEC 60076-7 thermal limit for that slot's ambient temperature);
 //    - per-station charger availability, per time slot.
 //  If nothing is feasible (unreachable / grid saturated) the vehicle still gets
 //  a best-effort row, but draws no grid load (it queues — estimated_wait_time).
@@ -187,14 +189,25 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
   for (int s = 0; s < M; ++s)
     stationK[s] = tanPhi(stations[s].charger_power_factor, DEFAULT_CHARGER_PF);
 
+  // kVA the transformer may carry in `slot`: nameplate x thermal limit (pu).
+  auto allowedKva = [&](int t, int slot) -> double {
+    const Transformer &tr = transformers[t];
+    const std::vector<double> &lim = tr.thermal_limit_pu_by_slot;
+    double f = 1.0;
+    if (!lim.empty())
+      f = lim[std::min(slot, static_cast<int>(lim.size()) - 1)];
+    if (!std::isfinite(f))
+      f = 1.0;
+    return tr.transformer_rating_kva * std::max(0.0, f);
+  };
+
   // kW of charger load (at Q/P ratio k) that still fits on transformer t in
   // `slot`, given the baseline and everything committed so far.
   auto headroomAt = [&](int t, int slot, double k) -> double {
     const Transformer &tr = transformers[t];
     if (useKva[t])
       return kvaHeadroomKw(tr.current_transformer_load_kw + evP[t][slot],
-                           baseQ[t] + evQ[t][slot], tr.transformer_rating_kva,
-                           k);
+                           baseQ[t] + evQ[t][slot], allowedKva(t, slot), k);
     return std::max(0.0, tr.transformer_capacity_kw -
                              tr.current_transformer_load_kw - evP[t][slot]);
   };

@@ -26,6 +26,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from .grid import thermal
 from .grid.power import (DEFAULT_BASELINE_PF, DEFAULT_CHARGER_PF, apparent_kva,
                          has_kva_rating, kva_headroom_kw, power_factor, tan_phi)
 
@@ -36,7 +37,7 @@ KEY_LATEST_ASSIGNMENTS = "latest_assignments"  # list[Assignment]; read by GET /
 KEY_LIVE_STATE = "live_state"                  # the full snapshot below; read by GET /state/live
 CHANNEL_UPDATES = "live_updates"               # pub/sub: a small nudge on every optimize
 
-SCHEMA_VERSION = 2   # 2: transformers gained kVA / power-factor fields
+SCHEMA_VERSION = 3   # 2: transformers gained kVA / power-factor fields; 3: thermal view
 
 
 def _num(x: float, ndigits: int = 2) -> float:
@@ -60,7 +61,8 @@ def build_live_state(vehicles: List[Any],
                      transformers: List[Any],
                      routes: List[Any],
                      forecasts: List[Any],
-                     assignments: List[Dict[str, Any]]) -> Dict[str, Any]:
+                     assignments: List[Dict[str, Any]],
+                     ambient_c: Optional[float] = None) -> Dict[str, Any]:
     """Fold the engine's answer + the world it saw into one dashboard-ready snapshot.
 
     Everything the map needs, pre-computed so the dashboard stays a dumb renderer:
@@ -201,6 +203,8 @@ def build_live_state(vehicles: List[Any],
             "power_factor_by_slot": [_num(x, 3) for x in pf_by_slot],
             "utilisation_by_slot_pct": util_by_slot,
             "peak_utilisation_pct": max(util_by_slot) if util_by_slot else 0.0,
+            "thermal": _thermal_view(t, rating, base, base_q, kva_by_slot, ambient_c,
+                                     horizon_mins / slot_count if slot_count else 0.0),
         })
 
     prices = {
@@ -229,6 +233,39 @@ def build_live_state(vehicles: List[Any],
         "transformers": transformer_rows,
         "prices": prices,
         "assignments": list(assignments),   # raw engine output, unchanged, for convenience
+    }
+
+
+def _thermal_view(t: Any, rating: Any, base_kw: float, base_kvar: float,
+                  kva_by_slot: List[float], ambient_c: Optional[float],
+                  slot_minutes: float) -> Optional[Dict[str, Any]]:
+    """Projected transformer temperatures over the horizon (IEC 60076-7 model).
+
+    Starts from steady state at the baseline load and today's ambient, then applies each
+    slot's projected kVA. None when there is no kVA rating or no ambient temperature.
+    """
+    if not has_kva_rating(rating) or ambient_c is None or slot_minutes <= 0:
+        return None
+    rating = float(rating)
+    params = thermal.is1180_params(rating)
+    load_pu = [s / rating for s in kva_by_slot]
+    run = thermal.run_profile(load_pu, float(ambient_c), slot_minutes, params,
+                              start_load_pu=apparent_kva(base_kw, base_kvar) / rating)
+    limits = _get(t, "thermal_limit_pu_by_slot", None)
+    if not limits:
+        limits = [thermal.allowed_load_pu(float(ambient_c), params, cap_pu=1.0)]
+    allowed = [float(limits[min(i, len(limits) - 1)]) for i in range(len(kva_by_slot))]
+    return {
+        "model": params.label,
+        "ambient_c": _num(ambient_c, 1),
+        "allowed_load_pu_by_slot": [_num(x, 3) for x in allowed],
+        "load_pu_by_slot": [_num(x, 3) for x in load_pu],
+        "top_oil_c_by_slot": [_num(x, 1) for x in run.top_oil_c],       # end of each slot
+        "hot_spot_c_by_slot": [_num(x, 1) for x in run.hot_spot_c],
+        "ageing_rate_by_slot": [_num(x, 3) for x in run.ageing_rate],   # 1.0 = normal
+        "loss_of_life_min": _num(run.loss_of_life_min, 2),              # over the horizon
+        "horizon_min": _num(slot_minutes * len(kva_by_slot), 1),        # = normal ageing
+        "limits": dict(thermal.NORMAL_CYCLIC_LIMITS),
     }
 
 

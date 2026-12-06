@@ -69,7 +69,7 @@ def test_live_state_reports_kva_loading_against_the_rating():
     txs = [Transformer(**t) for t in _seed("transformers.json")]
     snap = livestate.build_live_state([], [Station(**s) for s in _seed("stations.json")],
                                       txs, [], [], [])
-    assert snap["schema_version"] == 2
+    assert snap["schema_version"] == livestate.SCHEMA_VERSION
     rows = {r["transformer_id"]: r for r in snap["transformers"]}
     a = rows["TX-A"]
     assert a["limit_basis"] == "kva" and a["rating_kva"] == 400.0

@@ -31,6 +31,10 @@ void setOpt(const py::handle& o, const char* f, std::string& dst) {
 void setNew(const py::handle& o, const char* f, double& dst) {
     py::object v = py::getattr(o, f, py::none()); if (!v.is_none()) dst = v.cast<double>();
 }
+void setNew(const py::handle& o, const char* f, std::vector<double>& dst) {
+    py::object v = py::getattr(o, f, py::none());
+    if (!v.is_none()) dst = v.cast<std::vector<double>>();
+}
 
 Vehicle toVehicle(const py::handle& o) {
     Vehicle v;
@@ -67,6 +71,7 @@ Transformer toTransformer(const py::handle& o) {
     t.current_transformer_load_kw = rd(o, "current_transformer_load_kw");
     setNew(o, "transformer_rating_kva", t.transformer_rating_kva);
     setNew(o, "baseline_power_factor", t.baseline_power_factor);
+    setNew(o, "thermal_limit_pu_by_slot", t.thermal_limit_pu_by_slot);
     return t;
 }
 RouteInfo toRoute(const py::handle& o) {
@@ -149,7 +154,8 @@ PYBIND11_MODULE(ev_engine, m) {
         .def_readwrite("transformer_capacity_kw", &Transformer::transformer_capacity_kw)
         .def_readwrite("current_transformer_load_kw", &Transformer::current_transformer_load_kw)
         .def_readwrite("transformer_rating_kva", &Transformer::transformer_rating_kva)
-        .def_readwrite("baseline_power_factor", &Transformer::baseline_power_factor);
+        .def_readwrite("baseline_power_factor", &Transformer::baseline_power_factor)
+        .def_readwrite("thermal_limit_pu_by_slot", &Transformer::thermal_limit_pu_by_slot);
 
     py::class_<RouteInfo>(m, "RouteInfo").def(py::init<>())
         .def_readwrite("vehicle_id", &RouteInfo::vehicle_id)

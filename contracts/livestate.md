@@ -36,7 +36,7 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 
 ```jsonc
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "generated_at": "2026-07-06T12:00:00+00:00",   // ISO-8601 UTC, or null if never run
 
   "meta": {
@@ -92,7 +92,19 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
       "total_kva_by_slot":     [271.7, 331.9, 271.7, 392.5, 331.9, 271.7], // sqrt(P^2+Q^2)
       "power_factor_by_slot":  [0.92, 0.934, 0.92, 0.943, 0.934, 0.92],
       "utilisation_by_slot_pct": [67.9, 83.0, 67.9, 98.1, 83.0, 67.9],     // kVA / rating
-      "peak_utilisation_pct": 98.1
+      "peak_utilisation_pct": 98.1,
+      "thermal": {                        // IEC 60076-7 projection; null without rating/ambient
+        "model": "IS 1180 >=250 kVA rises (40 K oil / 45 K winding), IEC 60076-7 ...",
+        "ambient_c": 31.0,
+        "allowed_load_pu_by_slot": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],  // thermal limit / nameplate
+        "load_pu_by_slot":         [0.679, 0.83, 0.679, 0.981, 0.83, 0.679],
+        "top_oil_c_by_slot":       [55.3, 56.0, 56.0, 57.4, 57.9, 57.7],  // end of slot
+        "hot_spot_c_by_slot":      [63.0, 66.5, 63.8, 71.0, 68.7, 65.5],  // winding, C
+        "ageing_rate_by_slot":     [0.018, 0.026, 0.019, 0.044, 0.034, 0.023], // 1 = normal
+        "loss_of_life_min": 3.18,          // insulation life used over the horizon...
+        "horizon_min": 120.0,              // ...compared with this much at normal ageing
+        "limits": {"current_pu": 1.5, "hot_spot_c": 120.0, "top_oil_c": 105.0}
+      }
     }
   ],
 
@@ -112,6 +124,8 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
   "is the grid getting hot?" signal.
 - Transformer loading is **kVA / rating** when `limit_basis` is `"kva"` (what heats the
   windings), and kW / `capacity_kw` for transformers without a kVA rating.
+- `thermal` turns loading into temperature: colour by `hot_spot_c_by_slot` against
+  `limits.hot_spot_c` (120 C), and show `loss_of_life_min / horizon_min` as "ageing x normal".
 - Every `*_by_slot*` array has length `meta.slot_count`; index them by a vehicle's
   `time_slot`.
 - The load numbers are a **projection for visualisation** (each assigned car's rated

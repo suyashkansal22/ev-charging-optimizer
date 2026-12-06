@@ -163,6 +163,13 @@ def provenance() -> Dict[str, Dict[str, str]]:
                       "source": "Manufacturer and motoring-press specs",
                       "license": "facts, hand-curated",
                       "real": "specs and sales shares real; individual cars simulated"},
+        "transformer_standards": {"what": "Distribution transformer ratings, losses and "
+                                          "temperature rises (IS 1180); thermal model "
+                                          "(IEC 60076-7 / IS 2026-7)",
+                                  "source": "Bureau of Indian Standards",
+                                  "license": "facts from published standards",
+                                  "real": "standard values; each transformer's rating is "
+                                          "simulated"},
         "routing": {"what": "Road distance and drive time", "source": "OSRM on OpenStreetMap",
                     "license": "ODbL 1.0", "real": "real roads, free-flow speeds (no live traffic)"},
     }

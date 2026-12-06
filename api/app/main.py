@@ -15,6 +15,7 @@ from .models import (Vehicle, Station, Transformer, RouteInfo, Forecast,
 from . import livestate                       # Redis live-state layer
 from . import db, db_models                   # PostgreSQL persistence
 from . import realdata, travel                # real-world data + real road routing
+from . import gridcontext                     # thermal limits from live ambient temperature
 
 log = logging.getLogger("ev.api")
 try:
@@ -125,11 +126,16 @@ def optimize():
     transformers = [Transformer(**t) for t in _load("transformers.json")]
     routes       = [RouteInfo(**r_)  for r_ in _load("routes.json")]
     forecasts    = [Forecast(**f)    for f in _load("forecasts.json")]
+    # CHECK GRID: today's ambient temperature sets each transformer's thermal limit.
+    ambient = gridcontext.ambient_now()
+    transformers = gridcontext.with_thermal_limits(transformers, ambient,
+                                                   gridcontext.slot_count(forecasts))
     assignments = engine.solve(vehicles, stations, transformers, routes, forecasts)
     # STORE step: fold the answer + world into a dashboard-ready snapshot and push it
     # to Redis (best-effort — a Redis outage won't fail the optimize). See livestate.py.
     snapshot = livestate.build_live_state(vehicles, stations, transformers,
-                                          routes, forecasts, assignments)
+                                          routes, forecasts, assignments,
+                                          ambient_c=ambient)
     livestate.publish(r, assignments, snapshot)
     # STORE step (Postgres): record this re-planning pass as request + assignment
     # history. No billing here — /optimize re-runs the whole fleet, so billing would
@@ -218,6 +224,8 @@ def submit_request(vehicle: Vehicle, response: Response):
     forecasts    = [Forecast(**f)    for f in _load("forecasts.json")]
     routes, route_source = travel.routes_for(vehicle, stations)
     response.headers["X-Route-Source"] = route_source
+    transformers = gridcontext.with_thermal_limits(transformers, gridcontext.ambient_now(),
+                                                   gridcontext.slot_count(forecasts))
 
     assignments = engine.solve([vehicle], stations, transformers, routes, forecasts)
     if not assignments:

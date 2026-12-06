@@ -38,10 +38,14 @@ struct Transformer {
     double transformer_capacity_kw = 0;
     double current_transformer_load_kw = 0;        // baseline (non-EV) load
     // OPTIONAL electrical rating. When transformer_rating_kva is given (finite, > 0) the
-    // engine limits APPARENT power (kVA) — what actually heats a transformer — instead
+    // engine limits APPARENT power (kVA) â€” what actually heats a transformer â€” instead
     // of the kW rule above. Absent = NAN -> legacy kW rule (capacity - load).
     double transformer_rating_kva = NAN;           // nameplate rating, kVA (IS 1180 sizes)
     double baseline_power_factor = 0.90;           // pf of the non-EV (baseline) load
+    // OPTIONAL thermal limit per time slot, as a multiple of the kVA rating (e.g. 0.95 on
+    // a very hot afternoon), from the IEC 60076-7 thermal model. Empty = 1.0 (nameplate).
+    // A list shorter than the horizon repeats its last value. Used only with a kVA rating.
+    std::vector<double> thermal_limit_pu_by_slot;
 };
 
 struct RouteInfo {                                 // traffic, one row per (vehicle, station)

@@ -38,6 +38,7 @@ Agree on these EXACT field names. Do not rename them in your own code.
 | current_transformer_load_kw | float | baseline (non-EV) load |
 | transformer_rating_kva      | float? | OPTIONAL nameplate rating in kVA (IS 1180 sizes). When given, the engine limits **apparent power** |
 | baseline_power_factor       | float | OPTIONAL (default 0.90) — power factor of the baseline load |
+| thermal_limit_pu_by_slot    | list[float]? | OPTIONAL — per slot, the load the transformer may carry as a multiple of its kVA rating (IEC 60076-7 thermal model at that slot's ambient). Absent = 1.0; a shorter list repeats its last value |
 
 ## RouteInfo (traffic, via maps API) — one row per (vehicle, station) pair
 | field                                       | type   | notes      |
@@ -79,3 +80,9 @@ Agree on these EXACT field names. Do not rename them in your own code.
    sqrt((P_base + P_ev)^2 + (Q_base + Q_ev)^2) <= rating in every slot, using
    `baseline_power_factor` for the existing load and each station's `charger_power_factor`.
    Without a rating it falls back to `transformer_capacity_kw - current_transformer_load_kw`.
+4. **The kVA limit moves with the weather.** A transformer's temperature, not its
+   nameplate, is what limits it. The API fills `thermal_limit_pu_by_slot` from live
+   Chandigarh temperature using the IEC 60076-7 / IS 2026-7 thermal model with IS 1180
+   temperature rises (`api/app/grid/thermal.py`): the highest load that keeps the winding
+   hot spot at 98 C, where insulation ages at its normal rate. By default it only derates
+   (never above nameplate); `THERMAL_UPRATE_CAP` (e.g. 1.2) allows uprating on cool days.
