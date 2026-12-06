@@ -14,6 +14,7 @@ Keys: `Space` play/pause · `B` without our system · `A` with our system · `S`
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # rebuilds EV-Demo.html (single file, everything inlined)
+npm run build:single  # same file, built with esbuild only (use this if Windows blocks Vite/Rollup)
 npm run results    # prints the 30-day before/after numbers in the terminal
 ```
 

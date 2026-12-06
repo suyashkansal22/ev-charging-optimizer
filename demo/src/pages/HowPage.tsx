@@ -149,7 +149,7 @@ export default function HowPage() {
         </div>
         <div className="card rule">
           <b>3. Not in a hurry? Charge at night.</b>
-          <p>Night power is cheap (₹14 instead of ₹22 per unit) and the transformers are almost idle. Good for the driver and good for the grid.</p>
+          <p>Night power is cheaper (₹14 instead of ₹22 per unit). Homes still use a lot of power late at night in summer, so night slots are spread out between 10 PM and 2 AM and every transformer's limit is still checked.</p>
         </div>
       </div>
 

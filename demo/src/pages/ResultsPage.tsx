@@ -149,8 +149,8 @@ export default function ResultsPage({ data, onRerun }: { data: SimData; onRerun:
           <Kpi label="Highest transformer load (daily)" b={pc(sb.worstPeakLoading)} a={pc(sa.worstPeakLoading)} note="Above 100% means overloaded. Worst transformer, average day." />
           <Kpi label="Hours of overload per day" b={`${f1(sb.overloadHoursPerDay)} h`} a={`${f1(sa.overloadHoursPerDay)} h`} note="Added up over all 8 transformers" />
           <Kpi label={`Power cuts from overload (${SIM_DAYS} days)`} b={f0(sb.tripsTotal)} a={f0(sa.tripsTotal)} note={`Happened on ${sb.daysWithCut} of ${SIM_DAYS} days, each cut 45 min`} />
-          <Kpi label="Lowest voltage at a station" b={`${f0(sb.minVoltage)} V`} a={`${f0(sa.minVoltage)} V`} note="Safe minimum is 219 V (230 V − 5%)" />
-          <Kpi label="Hottest transformer winding" b={`${f0(sb.maxHot)} °C`} a={`${f0(sa.maxHot)} °C`} note="Design limit 110 °C. Heat is what wears a transformer out" />
+          <Kpi label="Lowest voltage at homes (end of street)" b={`${f0(sb.minVoltage)} V`} a={`${f0(sa.minVoltage)} V`} note="Lowest of an average day. Legal minimum 216 V (230 V − 6%); our system aims to stay above 218.5 V" />
+          <Kpi label="Hottest transformer winding" b={`${f0(sb.maxHot)} °C`} a={`${f0(sa.maxHot)} °C`} note="Average day. IEC 60076-7: 98 °C is normal wear, every +6 °C doubles it, 140 °C is the emergency limit" />
         </div>
         <div className="card kpi-group">
           <div className="gh">
@@ -195,7 +195,7 @@ export default function ResultsPage({ data, onRerun }: { data: SimData; onRerun:
       <div className="grid2">
         <div className="card chartcard">
           <div className="ct">Total power drawn by the 8 transformers, average day</div>
-          <div className="cs">Homes + shops + EV charging. The evening peak comes down and the charging fills the quiet night hours, when homes use less.</div>
+          <div className="cs">Homes + shops + EV charging. The evening peak comes down and part of the charging moves to after 10 PM, when power is cheaper.</div>
           <Chart24
             series={[
               { values: homes, color: "#5d646d", kind: "line", width: 1.4, dash: "4 4" },
@@ -244,7 +244,7 @@ export default function ResultsPage({ data, onRerun }: { data: SimData; onRerun:
         </div>
         <div className="card chartcard">
           <div className="ct">Highest load on each transformer (average day)</div>
-          <div className="cs">Anything above 100% is an overload. With our system no transformer goes above 90%.</div>
+          <div className="cs">Anything above 100% is an overload. With our system every transformer stays at about 90% or less (short exceptions only when a charger misses a command).</div>
           <BarsCompare rows={DTS.map((d, i) => ({ label: d.name, before: sb.dtPeak[i] * 100, after: sa.dtPeak[i] * 100 }))} max={140} fmt={(v) => `${Math.round(v)}%`} limit={100} />
         </div>
         <div className="card chartcard">
@@ -260,19 +260,22 @@ export default function ResultsPage({ data, onRerun }: { data: SimData; onRerun:
           <li>A city of 27 sectors laid out like Chandigarh (7 km × 3.6 km), with real road-grid driving distances.</li>
           <li>8 public fast-charging stations with {TOTAL_CHARGERS} chargers of 60 kW each.</li>
           <li>8 distribution transformers (400–1000 kVA, 11 kV / 415 V), each shared by a charging station and nearby homes, shops or factories. 2 substations (66 / 11 kV).</li>
-          <li>Normal electricity use follows typical summer-day curves for homes, markets, offices and factories, with day-to-day variation.</li>
+          <li>Real data: hourly Chandigarh temperature for June 2024 (ERA5, via Open-Meteo) and the real 15-minute electricity use of 36 Indian homes in summer (Prayas eMARC). Markets, offices and factories follow typical curves. Hotter days raise home load by 1.2% per °C.</li>
           <li>
             {REQ_WEEKDAY} charge requests on weekdays, {REQ_WEEKEND} on weekends. Most come between 6 and 10 PM.
           </li>
-          <li>Batteries of 30–60 kWh, arriving with 10–42% charge, charging to 80%.</li>
+          <li>Batteries of 30–60 kWh (LFP and NMC), arriving with 10–42% charge, charging to 80% (most drivers), 90% or 100%. The battery slows down above 55% charge (CC-CV) and when it is hot.</li>
           <li>45% of drivers need the car soon, 25% within 4–6 hours, 30% not until next morning.</li>
           <li>Today: drivers go to the nearest station and leave if the line looks longer than they can wait (30–80 min).</li>
           <li>
             With our system: {Math.round(FOLLOW_RATE * 100)}% of drivers use the app (the rest behave as today). Every transformer is kept at or below 90%, urgent cars charge first, and
             flexible drivers are offered a night slot (80% accept).
           </li>
-          <li>A transformer's fuse blows if it stays above 125% for 20 minutes; restoring supply takes 45 minutes.</li>
-          <li>Voltage drop grows with transformer load (230 V nominal, ±5% allowed). Winding temperature uses the IEEE C57.91 transformer heating model, air at 24–36 °C.</li>
+          <li>Each transformer has gG fuses: they never blow at 1.25× rated current and blow within an hour at 1.6×. Restoring supply takes 45 minutes.</li>
+          <li>Every minute, each transformer's three phases are calculated separately: voltage at the end of each street (230 V nominal, legal range ±6%), phase unbalance, neutral current, harmonics and losses. The 11 kV feeders and substations are checked too.</li>
+          <li>Transformer heating and insulation wear use the IEC 60076-7 thermal model, driven by the real outdoor temperature (24–44 °C).</li>
+          <li>Scooter and e-rickshaw chargers at homes are single-phase; 60% of them are smart and can be moved to a later time.</li>
+          <li>Our system is not perfect on purpose: it sees meter readings 2 minutes late, and 2% of charger commands are lost.</li>
           <li>
             Time-of-day price: ₹{TARIFF.night}/unit at night (10 PM–6 AM), ₹{TARIFF.day} by day, ₹{TARIFF.peak} in the evening peak (6–10 PM).
           </li>

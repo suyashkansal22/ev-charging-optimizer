@@ -74,7 +74,7 @@ function RightNow({ s }: { s: LiveState }) {
       <Stat label="Cars waiting in line" value={s.waitingNow} note="at all 8 stations" bad={s.waitingNow >= 8} />
       <Stat label="Longest wait now" value={Math.round(s.longestWaitNow)} unit="min" note="one driver, still waiting" bad={s.longestWaitNow >= 20} />
       <Stat label="Transformers overloaded" value={s.overloaded + cut} unit="of 8" note={cut ? `${cut} tripped: power cut` : "above 100% of rating"} bad={s.overloaded + cut > 0} />
-      <Stat label="Lowest voltage" value={Math.round(s.minVolt)} unit="V" note="safe range 219–241 V" bad={s.minVolt < V_LOW_LIMIT} />
+      <Stat label="Lowest voltage" value={Math.round(s.minVolt)} unit="V" note="legal range 216–244 V" bad={s.minVolt < V_LOW_LIMIT} />
     </div>
   );
 }

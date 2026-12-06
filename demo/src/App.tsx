@@ -82,7 +82,7 @@ export default function App() {
         <div>
           <BrandMark size={34} />
           <b>Simulating 30 days of EV charging in the city…</b>
-          about 18,700 charge requests, played twice · 8 stations · 8 transformers
+          about 18,600 charge requests in June 2024, played twice · 8 stations · 8 transformers
         </div>
       </div>
     );

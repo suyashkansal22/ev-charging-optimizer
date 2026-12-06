@@ -1,4 +1,4 @@
-import { runSim, summarize, type ModeResult, type Summary } from "./sim/simulate";
+import { runSim, summarize, PLAYBACK_DAY, SIM_DAYS, type ModeResult, type Summary } from "./sim/simulate";
 
 export interface SimData {
   before: ModeResult;
@@ -16,4 +16,5 @@ export function computeAll(): SimData {
   return { before, after, sb: summarize(before), sa: summarize(after), ms: performance.now() - t0 };
 }
 
-export const PLAYBACK_LABEL = "Tuesday · Day 8 of 30";
+// sim day 0 = Friday 31 May 2024, so day 11 = Tuesday 11 June 2024
+export const PLAYBACK_LABEL = `Tuesday 11 June 2024 · Day ${PLAYBACK_DAY} of ${SIM_DAYS}`;
