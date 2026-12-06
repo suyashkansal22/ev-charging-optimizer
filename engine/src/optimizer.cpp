@@ -30,7 +30,12 @@
 //      spans (start slot .. the slot charging finishes in), so a start slot is
 //      feasible only if the transformer has that much headroom free and a
 //      charger is free in each of those slots  ->  per (transformer, slot) the
-//      summed draw never exceeds capacity (the binding constraint);
+//      summed draw never exceeds the transformer's limit (the binding one);
+//    - that limit is APPARENT power when the transformer's kVA rating is
+//      known: sqrt((P_base + P_ev)^2 + (Q_base + Q_ev)^2) <= rating_kva, with
+//      Q = P * tan(acos(pf)) for the baseline load and for each charger. A
+//      transformer heats with its current, i.e. with kVA, not with kW alone.
+//      Without a rating the legacy kW rule applies (capacity - baseline load);
 //    - per-station charger availability, per time slot.
 //  If nothing is feasible (unreachable / grid saturated) the vehicle still gets
 //  a best-effort row, but draws no grid load (it queues — estimated_wait_time).
@@ -56,6 +61,29 @@ constexpr double CONVENIENCE_TOL =
 constexpr double MIN_POWER =
     0.5; // kW: below this a charger can't meaningfully charge
 constexpr double EPS = 1e-9;
+// Power factors used when a caller sends an invalid one (not in (0, 1]).
+constexpr double DEFAULT_CHARGER_PF = 0.98;  // modern chargers with active PFC
+constexpr double DEFAULT_BASELINE_PF = 0.90; // mixed homes/shops (motors, ACs)
+
+// Reactive-to-real power ratio Q/P = tan(acos(pf)). Invalid pf -> `dflt`.
+double tanPhi(double pf, double dflt) {
+  if (!(pf > 0.0 && pf <= 1.0))
+    pf = dflt;
+  return std::sqrt(std::max(0.0, 1.0 - pf * pf)) / pf;
+}
+
+// Largest extra real power p (kW), drawn at Q/P ratio k, that keeps apparent
+// power within the rating:  (P + p)^2 + (Q + k*p)^2 <= S^2  (S in kVA).
+// Solved exactly as the positive root of a quadratic in p.
+double kvaHeadroomKw(double P, double Q, double S, double k) {
+  const double a = 1.0 + k * k;
+  const double b = 2.0 * (P + k * Q);
+  const double c = P * P + Q * Q - S * S;
+  if (c >= 0.0)
+    return 0.0; // already at / over the rating: nothing more fits
+  const double disc = b * b - 4.0 * a * c; // > 0 because c < 0
+  return std::max(0.0, (-b + std::sqrt(disc)) / (2.0 * a));
+}
 
 // One scored way to serve a vehicle: plug into `station_idx` at `slot`.
 struct Candidate {
@@ -142,12 +170,34 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
   };
 
   // ---- Mutable grid state, tracked per time slot --------------------------
-  std::vector<std::vector<double>> headroomKw(T, std::vector<double>(S, 0.0));
+  // EV load already committed to each (transformer, slot): real power P and
+  // reactive power Q. The baseline (non-EV) load sits underneath it.
+  std::vector<std::vector<double>> evP(T, std::vector<double>(S, 0.0));
+  std::vector<std::vector<double>> evQ(T, std::vector<double>(S, 0.0));
+  std::vector<char> useKva(T, 0);       // limit by kVA rating (else legacy kW)
+  std::vector<double> baseQ(T, 0.0);    // baseline reactive power, kvar
   for (int t = 0; t < T; ++t) {
-    double h = transformers[t].transformer_capacity_kw -
-               transformers[t].current_transformer_load_kw;
-    std::fill(headroomKw[t].begin(), headroomKw[t].end(), std::max(0.0, h));
+    const Transformer &tr = transformers[t];
+    useKva[t] = std::isfinite(tr.transformer_rating_kva) &&
+                tr.transformer_rating_kva > 0.0;
+    baseQ[t] = tr.current_transformer_load_kw *
+               tanPhi(tr.baseline_power_factor, DEFAULT_BASELINE_PF);
   }
+  std::vector<double> stationK(M, 0.0); // each station's charger Q/P ratio
+  for (int s = 0; s < M; ++s)
+    stationK[s] = tanPhi(stations[s].charger_power_factor, DEFAULT_CHARGER_PF);
+
+  // kW of charger load (at Q/P ratio k) that still fits on transformer t in
+  // `slot`, given the baseline and everything committed so far.
+  auto headroomAt = [&](int t, int slot, double k) -> double {
+    const Transformer &tr = transformers[t];
+    if (useKva[t])
+      return kvaHeadroomKw(tr.current_transformer_load_kw + evP[t][slot],
+                           baseQ[t] + evQ[t][slot], tr.transformer_rating_kva,
+                           k);
+    return std::max(0.0, tr.transformer_capacity_kw -
+                             tr.current_transformer_load_kw - evP[t][slot]);
+  };
   std::vector<std::vector<int>> freeChargers(M, std::vector<int>(S, 0));
   for (int s = 0; s < M; ++s)
     std::fill(freeChargers[s].begin(), freeChargers[s].end(),
@@ -215,7 +265,8 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
           std::min(st.charger_power_kw, v.vehicle_max_charge_power_kw);
 
       for (int slot = 0; slot < S; ++slot) {
-        const double headroom = (tx >= 0) ? headroomKw[tx][slot] : basePower;
+        const double headroom =
+            (tx >= 0) ? headroomAt(tx, slot, stationK[s]) : basePower;
         const double cost = kwhNeeded * priceAt(st.station_id, slot);
 
         Candidate c;
@@ -256,7 +307,7 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
           for (int k = slot; k <= endSlot && fits; ++k) {
             if (freeChargers[s][k] < 1)
               fits = false; // every charger busy in slot k
-            else if (tx >= 0 && headroomKw[tx][k] + EPS < basePower)
+            else if (tx >= 0 && headroomAt(tx, k, stationK[s]) + EPS < basePower)
               fits = false; // grid can't fit rated draw in slot k
           }
           if (!fits)
@@ -276,8 +327,10 @@ std::vector<Assignment> solve(const std::vector<Vehicle> &vehicles,
     if (needsCharge && chosen.feasible) {
       const int s = chosen.station_idx, tx = stationTx[s];
       for (int k = chosen.slot; k <= chosen.end_slot; ++k) {
-        if (tx >= 0)
-          headroomKw[tx][k] -= chosen.power_kw; // <= headroom by the gate
+        if (tx >= 0) { // fits by the gate above
+          evP[tx][k] += chosen.power_kw;
+          evQ[tx][k] += chosen.power_kw * stationK[s];
+        }
         if (freeChargers[s][k] > 0)
           freeChargers[s][k] -= 1;
       }

@@ -8,8 +8,10 @@
 //   1. completeness   — exactly one assignment per vehicle, fields well-formed
 //   2. reachability   — the car had the range to reach its assigned station
 //   3. chargers       — per (station, slot) count never exceeds available_chargers
-//   4. transformer    — per (transformer, slot) summed rated draw never exceeds
-//                       capacity - baseline load  (the binding grid constraint)
+//   4. transformer    — per (transformer, slot) the APPARENT power of baseline +
+//                       EV load never exceeds the kVA rating (computed here from
+//                       P and Q = P*tan(acos(pf)) independently of the engine);
+//                       transformers without a rating use the legacy kW rule
 
 #include "optimizer.hpp"
 #include <algorithm>
@@ -32,16 +34,19 @@ Vehicle mkV(std::string id, double lat, double lng, double batt, double cap,
     return v;                                  // fleet optionals stay empty
 }
 Station mkS(std::string id, double lat, double lng, std::string tx, int nCh, int avail,
-            double power, int queue, double wait) {
+            double power, int queue, double wait, double pf) {
     Station s; s.station_id = id; s.station_latitude = lat; s.station_longitude = lng;
     s.transformer_id = tx; s.number_of_chargers = nCh; s.available_chargers = avail;
     s.charger_power_kw = power; s.queue_length = queue; s.estimated_wait_time = wait;
+    s.charger_power_factor = pf;
     return s;
 }
-Transformer mkT(std::string id, double cap, double load) {
+Transformer mkT(std::string id, double cap, double load, double kva, double pf) {
     Transformer t; t.transformer_id = id; t.transformer_capacity_kw = cap;
-    t.current_transformer_load_kw = load; return t;
+    t.current_transformer_load_kw = load; t.transformer_rating_kva = kva;
+    t.baseline_power_factor = pf; return t;
 }
+double qOf(double p, double pf) { return p * std::sqrt(1.0 - pf * pf) / pf; }  // kvar
 RouteInfo mkR(std::string vid, std::string sid, double dist, double time) {
     RouteInfo r; r.vehicle_id = vid; r.station_id = sid;
     r.travel_distance_to_station = dist; r.travel_time_to_station = time; return r;
@@ -62,11 +67,13 @@ int main() {
         mkV("EV-105", 30.7330, 76.7600, 30, 45, 11, 85),
     };
     std::vector<Station> stations = {
-        mkS("ST-1", 30.7333, 76.7794, "TX-A", 4, 3, 60, 1, 8),
-        mkS("ST-2", 30.7411, 76.7689, "TX-A", 2, 2, 150, 0, 0),
-        mkS("ST-3", 30.7194, 76.8000, "TX-B", 6, 1, 30, 4, 25),
+        mkS("ST-1", 30.7333, 76.7794, "TX-A", 4, 3, 60, 1, 8, 0.98),
+        mkS("ST-2", 30.7411, 76.7689, "TX-C", 2, 2, 150, 0, 0, 0.99),
+        mkS("ST-3", 30.7194, 76.8000, "TX-B", 6, 1, 30, 4, 25, 0.98),
     };
-    std::vector<Transformer> transformers = { mkT("TX-A", 250, 180), mkT("TX-B", 160, 120) };
+    std::vector<Transformer> transformers = { mkT("TX-A", 368, 250, 400, 0.92),
+                                              mkT("TX-B", 220, 150, 250, 0.88),
+                                              mkT("TX-C", 380, 15, 400, 0.95) };
     std::vector<Forecast> forecasts = {
         mkF("ST-1", 9.5, {9.5,10.2,11.0,12.5,11.8,10.0}, 120),
         mkF("ST-2", 12.0, {12.0,11.5,10.8,10.0,9.6,9.2}, 120),
@@ -113,6 +120,7 @@ int main() {
     // per-slot accumulators for grid checks
     std::map<std::pair<std::string,int>, int>    chargerUse;  // (station, slot) -> count
     std::map<std::pair<std::string,int>, double> txLoad;      // (transformer, slot) -> kW
+    std::map<std::pair<std::string,int>, double> txLoadQ;     // (transformer, slot) -> kvar
 
     for (auto& a : out) {
         const Vehicle*  v = vById.count(a.vehicle_id) ? vById[a.vehicle_id] : nullptr;
@@ -154,6 +162,7 @@ int main() {
             for (int k = a.time_slot; k <= endSlot; ++k) {
                 chargerUse[{a.station_id, k}]++;
                 txLoad[{s->transformer_id, k}] += draw;
+                txLoadQ[{s->transformer_id, k}] += qOf(draw, s->charger_power_factor);
             }
         }
     }
@@ -173,22 +182,33 @@ int main() {
         }
     }
 
-    // (4) transformer capacity per (transformer, slot)
-    for (auto& kv : txLoad) {
-        const Transformer* t = tById[kv.first.first];
-        double cap = t->transformer_capacity_kw - t->current_transformer_load_kw;
-        if (kv.second > cap + EPS) {
-            std::printf("  [FAIL] %s slot %d load %.1f kW > %.1f kW headroom\n",
-                        kv.first.first.c_str(), kv.first.second, kv.second, cap); ++fails;
-        }
-    }
-
+    // (4) transformer limit per (transformer, slot): apparent power vs kVA rating
     std::printf("  --------------------------------------------------\n");
-    std::printf("  per-(transformer,slot) peak load vs headroom:\n");
+    std::printf("  per-(transformer,slot) loading, baseline + EV:\n");
     for (auto& kv : txLoad) {
         const Transformer* t = tById[kv.first.first];
-        std::printf("    %s slot %d : %.1f / %.1f kW\n", kv.first.first.c_str(), kv.first.second,
-                    kv.second, t->transformer_capacity_kw - t->current_transformer_load_kw);
+        const double P = t->current_transformer_load_kw + kv.second;
+        if (std::isfinite(t->transformer_rating_kva) && t->transformer_rating_kva > 0) {
+            const double Q = qOf(t->current_transformer_load_kw, t->baseline_power_factor)
+                           + txLoadQ[kv.first];
+            const double Skva = std::sqrt(P * P + Q * Q);
+            std::printf("    %s slot %d : %.1f kW, %.1f kvar -> %.1f / %.0f kVA (%.1f %%)\n",
+                        kv.first.first.c_str(), kv.first.second, P, Q, Skva,
+                        t->transformer_rating_kva, 100.0 * Skva / t->transformer_rating_kva);
+            if (Skva > t->transformer_rating_kva + EPS) {
+                std::printf("  [FAIL] %s slot %d %.2f kVA > %.0f kVA rating\n",
+                            kv.first.first.c_str(), kv.first.second, Skva,
+                            t->transformer_rating_kva); ++fails;
+            }
+        } else {
+            const double cap = t->transformer_capacity_kw;
+            std::printf("    %s slot %d : %.1f / %.1f kW\n", kv.first.first.c_str(),
+                        kv.first.second, P, cap);
+            if (P > cap + EPS) {
+                std::printf("  [FAIL] %s slot %d load %.1f kW > %.1f kW capacity\n",
+                            kv.first.first.c_str(), kv.first.second, P, cap); ++fails;
+            }
+        }
     }
 
     std::printf("\n  %s  (%d check failure%s)\n\n",

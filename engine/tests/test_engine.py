@@ -99,3 +99,63 @@ def test_every_vehicle_gets_exactly_one_contract_shaped_row():
     for r in rows:
         assert set(r) == {"vehicle_id", "station_id", "time_slot", "est_cost"}
         assert 0 <= r["time_slot"] < SLOTS
+
+
+# ---- kVA rating and power factor (transformers are limited by apparent power) --------
+
+import pathlib  # noqa: E402
+import sys  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))   # repo root
+from api.app.grid.power import kva_headroom_kw, tan_phi  # noqa: E402
+
+
+def kva_world(cars, *, rating=None, base=60.0, base_pf=0.8, charger_pf=0.98,
+              chargers=2, charger_kw=60, tx_cap=200):
+    cars, stations, transformers, routes, forecasts = world(
+        cars, chargers=chargers, charger_kw=charger_kw, tx_cap=tx_cap, tx_base=base)
+    stations[0].charger_power_factor = charger_pf
+    transformers[0].transformer_rating_kva = rating
+    transformers[0].baseline_power_factor = base_pf
+    return cars, stations, transformers, routes, forecasts
+
+
+def one_slot_cars(n):
+    return [car(f"V{i}", now=20, target=40) for i in range(n)]   # 20 kWh @ 60 kW = 1 slot
+
+
+def test_kva_rating_binds_where_the_kw_rule_would_not():
+    # Baseline 60 kW at pf 0.8 (45 kvar). Two 60 kW chargers at once = 180 kW:
+    # fine for a 200 kW "capacity" but 189 kVA on a 150 kVA transformer.
+    legacy = ev_engine.solve(*kva_world(one_slot_cars(2), rating=None))
+    assert [r["time_slot"] for r in legacy] == [0, 0]
+    rated = ev_engine.solve(*kva_world(one_slot_cars(2), rating=150.0))
+    assert sorted(r["time_slot"] for r in rated) == [0, 1]
+
+
+def test_python_and_cpp_agree_on_how_many_sessions_fit():
+    # The engine may run exactly floor(headroom / 60 kW) sessions at once, where the
+    # headroom comes from the Python twin of the engine's quadratic.
+    for rating in (150.0, 200.0, 250.0, 320.0):
+        room = kva_headroom_kw(60.0, 60.0 * tan_phi(0.8, 0.9), rating, tan_phi(0.98, 0.98))
+        fit = int(room // 60.0)
+        rows = ev_engine.solve(*kva_world(one_slot_cars(6), rating=rating, chargers=6,
+                                          tx_cap=10_000))
+        in_slot0 = sum(1 for r in rows if r["time_slot"] == 0)
+        assert in_slot0 == min(6, fit), (rating, room, in_slot0)
+
+
+def test_unity_power_factor_kva_rule_equals_the_kw_rule():
+    cars = [car(f"V{i}", now=10 + 7 * i) for i in range(5)]
+    kw = ev_engine.solve(*kva_world(cars, rating=None, base=40.0, tx_cap=130))
+    kva = ev_engine.solve(*kva_world(cars, rating=130.0, base=40.0, base_pf=1.0,
+                                     charger_pf=1.0, tx_cap=130))
+    assert kw == kva
+
+
+def test_invalid_power_factor_falls_back_to_the_default():
+    good = ev_engine.solve(*kva_world(one_slot_cars(3), rating=150.0, base_pf=0.9,
+                                      charger_pf=0.98))
+    bad = ev_engine.solve(*kva_world(one_slot_cars(3), rating=150.0, base_pf=0.0,
+                                     charger_pf=7.0))
+    assert good == bad

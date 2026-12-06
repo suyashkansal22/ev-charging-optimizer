@@ -1,4 +1,5 @@
 [
-  {"transformer_id":"TX-A","transformer_capacity_kw":250,"current_transformer_load_kw":180},
-  {"transformer_id":"TX-B","transformer_capacity_kw":160,"current_transformer_load_kw":120}
+  {"transformer_id":"TX-A","transformer_capacity_kw":368,"current_transformer_load_kw":250,"transformer_rating_kva":400,"baseline_power_factor":0.92},
+  {"transformer_id":"TX-B","transformer_capacity_kw":220,"current_transformer_load_kw":150,"transformer_rating_kva":250,"baseline_power_factor":0.88},
+  {"transformer_id":"TX-C","transformer_capacity_kw":380,"current_transformer_load_kw":15,"transformer_rating_kva":400,"baseline_power_factor":0.95}
 ]

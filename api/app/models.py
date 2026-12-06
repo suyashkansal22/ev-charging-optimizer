@@ -1,5 +1,5 @@
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Vehicle(BaseModel):
@@ -28,12 +28,18 @@ class Station(BaseModel):
     charger_power_kw: float
     queue_length: int
     estimated_wait_time: float     # minutes
+    # OPTIONAL: power factor of the chargers' grid draw (modern chargers ~0.95-0.99).
+    charger_power_factor: float = Field(0.98, gt=0, le=1)
 
 
 class Transformer(BaseModel):
     transformer_id: str
     transformer_capacity_kw: float
     current_transformer_load_kw: float
+    # OPTIONAL electrical rating. With a kVA rating the engine limits apparent power
+    # (what heats the transformer) instead of kW; absent -> the legacy kW rule.
+    transformer_rating_kva: Optional[float] = Field(None, gt=0)
+    baseline_power_factor: float = Field(0.90, gt=0, le=1)   # pf of the non-EV load
 
 
 class RouteInfo(BaseModel):

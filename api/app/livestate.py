@@ -26,6 +26,9 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from .grid.power import (DEFAULT_BASELINE_PF, DEFAULT_CHARGER_PF, apparent_kva,
+                         has_kva_rating, kva_headroom_kw, power_factor, tan_phi)
+
 log = logging.getLogger("ev.livestate")
 
 # ---- Redis contract (documented in contracts/livestate.md) ---------------------
@@ -33,7 +36,7 @@ KEY_LATEST_ASSIGNMENTS = "latest_assignments"  # list[Assignment]; read by GET /
 KEY_LIVE_STATE = "live_state"                  # the full snapshot below; read by GET /state/live
 CHANNEL_UPDATES = "live_updates"               # pub/sub: a small nudge on every optimize
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # 2: transformers gained kVA / power-factor fields
 
 
 def _num(x: float, ndigits: int = 2) -> float:
@@ -94,6 +97,7 @@ def build_live_state(vehicles: List[Any],
     station_slot_kw: Dict[str, List[float]] = defaultdict(lambda: [0.0] * slot_count)
     station_slot_chargers: Dict[str, List[int]] = defaultdict(lambda: [0] * slot_count)
     tx_slot_kw: Dict[str, List[float]] = defaultdict(lambda: [0.0] * slot_count)
+    tx_slot_kvar: Dict[str, List[float]] = defaultdict(lambda: [0.0] * slot_count)
 
     vehicle_rows: List[Dict[str, Any]] = []
     total_cost = 0.0
@@ -118,6 +122,8 @@ def build_live_state(vehicles: List[Any],
             tx = station_tx(sid)
             if tx is not None:
                 tx_slot_kw[tx][slot] += draw
+                tx_slot_kvar[tx][slot] += draw * tan_phi(
+                    _get(s, "charger_power_factor", None), DEFAULT_CHARGER_PF)
 
         r = route.get((vid, sid))
         cur_batt = float(_get(v, "current_battery_percent", 0.0)) if v else 0.0
@@ -161,16 +167,38 @@ def build_live_state(vehicles: List[Any],
     for tid, t in txf.items():
         cap = float(_get(t, "transformer_capacity_kw", 0.0))
         base = float(_get(t, "current_transformer_load_kw", 0.0))
+        rating = _get(t, "transformer_rating_kva", None)
+        base_pf = _get(t, "baseline_power_factor", None)
+        base_q = base * tan_phi(base_pf, DEFAULT_BASELINE_PF)
         ev = tx_slot_kw.get(tid, [0.0] * slot_count)
+        ev_q = tx_slot_kvar.get(tid, [0.0] * slot_count)
         total_by_slot = [base + e for e in ev]
-        util_by_slot = [(_num(100.0 * tot / cap, 1) if cap > 0 else 0.0) for tot in total_by_slot]
+        kva_by_slot = [apparent_kva(base + e, base_q + q) for e, q in zip(ev, ev_q)]
+        pf_by_slot = [power_factor(base + e, base_q + q) for e, q in zip(ev, ev_q)]
+        if has_kva_rating(rating):
+            # Loading is apparent power over the kVA nameplate (what heats the windings).
+            limit_basis = "kva"
+            util_by_slot = [_num(100.0 * s / float(rating), 1) for s in kva_by_slot]
+            headroom = kva_headroom_kw(base, base_q, float(rating),
+                                       tan_phi(DEFAULT_CHARGER_PF, DEFAULT_CHARGER_PF))
+        else:
+            limit_basis = "kw"
+            util_by_slot = [(_num(100.0 * tot / cap, 1) if cap > 0 else 0.0)
+                            for tot in total_by_slot]
+            headroom = max(0.0, cap - base)
         transformer_rows.append({
             "transformer_id": tid,
             "capacity_kw": _num(cap, 1),
+            "rating_kva": _num(rating, 1) if has_kva_rating(rating) else None,
+            "limit_basis": limit_basis,
+            "baseline_power_factor": _num(base_pf if base_pf is not None
+                                          else DEFAULT_BASELINE_PF, 3),
             "baseline_load_kw": _num(base, 1),
-            "headroom_kw": _num(max(0.0, cap - base), 1),
+            "headroom_kw": _num(headroom, 1),
             "ev_load_by_slot_kw": [_num(x, 1) for x in ev],
             "total_load_by_slot_kw": [_num(x, 1) for x in total_by_slot],
+            "total_kva_by_slot": [_num(x, 1) for x in kva_by_slot],
+            "power_factor_by_slot": [_num(x, 3) for x in pf_by_slot],
             "utilisation_by_slot_pct": util_by_slot,
             "peak_utilisation_pct": max(util_by_slot) if util_by_slot else 0.0,
         })

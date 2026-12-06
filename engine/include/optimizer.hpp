@@ -30,12 +30,18 @@ struct Station {
     double charger_power_kw = 0;
     int queue_length = 0;
     double estimated_wait_time = 0;                // minutes
+    double charger_power_factor = 0.98;            // OPTIONAL: pf of the chargers' grid draw
 };
 
 struct Transformer {
     std::string transformer_id;
     double transformer_capacity_kw = 0;
     double current_transformer_load_kw = 0;        // baseline (non-EV) load
+    // OPTIONAL electrical rating. When transformer_rating_kva is given (finite, > 0) the
+    // engine limits APPARENT power (kVA) — what actually heats a transformer — instead
+    // of the kW rule above. Absent = NAN -> legacy kW rule (capacity - load).
+    double transformer_rating_kva = NAN;           // nameplate rating, kVA (IS 1180 sizes)
+    double baseline_power_factor = 0.90;           // pf of the non-EV (baseline) load
 };
 
 struct RouteInfo {                                 // traffic, one row per (vehicle, station)

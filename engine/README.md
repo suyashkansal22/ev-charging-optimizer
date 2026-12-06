@@ -9,7 +9,9 @@ solve(vehicles, stations, transformers, routes, forecasts) -> list[Assignment-sh
 
 `src/optimizer.cpp` is a greedy, urgency-ordered, grid-constrained optimizer: serve the
 most urgent cars first (lowest battery / nearest deadline) via a priority queue, keep a
-running per-transformer load **per time slot** and never exceed `transformer_capacity_kw`,
+running per-transformer load **per time slot** and never exceed the transformer's limit —
+its **kVA rating** when `transformer_rating_kva` is given (apparent power from P and the
+power factors), otherwise the legacy `transformer_capacity_kw` —
 cap charge power at `min(charger_power_kw, vehicle_max_charge_power_kw)`, skip stations a
 car can't reach, and rank feasible `(station, time_slot)` options by **time > convenience
 > cost** (time = a feasibility gate; cost = cheapest forecast slot). O(N log N + N·M·S),

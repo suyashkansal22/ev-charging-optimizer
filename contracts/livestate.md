@@ -36,7 +36,7 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 
 ```jsonc
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-07-06T12:00:00+00:00",   // ISO-8601 UTC, or null if never run
 
   "meta": {
@@ -81,13 +81,18 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
   "transformers": [             // the grid-stress heatmap
     {
       "transformer_id": "TX-A",
-      "capacity_kw": 250.0,
-      "baseline_load_kw": 180.0,          // non-EV load
-      "headroom_kw": 70.0,
-      "ev_load_by_slot_kw":    [0.0, 7.0, 0.0, 50.0, 11.0, 0.0],
-      "total_load_by_slot_kw": [180.0, 187.0, 180.0, 230.0, 191.0, 180.0], // baseline + EV
-      "utilisation_by_slot_pct": [72.0, 74.8, 72.0, 92.0, 76.4, 72.0],     // total / capacity
-      "peak_utilisation_pct": 92.0
+      "capacity_kw": 368.0,               // legacy kW limit (used only without a rating)
+      "rating_kva": 400.0,                // nameplate kVA, or null if not given
+      "limit_basis": "kva",               // "kva" (rating given) or "kw" (legacy rule)
+      "baseline_power_factor": 0.92,
+      "baseline_load_kw": 250.0,          // non-EV load
+      "headroom_kw": 127.5,               // kW of chargers (pf 0.98) that still fit
+      "ev_load_by_slot_kw":    [0.0, 60.0, 0.0, 120.0, 60.0, 0.0],
+      "total_load_by_slot_kw": [250.0, 310.0, 250.0, 370.0, 310.0, 250.0], // baseline + EV
+      "total_kva_by_slot":     [271.7, 331.9, 271.7, 392.5, 331.9, 271.7], // sqrt(P^2+Q^2)
+      "power_factor_by_slot":  [0.92, 0.934, 0.92, 0.943, 0.934, 0.92],
+      "utilisation_by_slot_pct": [67.9, 83.0, 67.9, 98.1, 83.0, 67.9],     // kVA / rating
+      "peak_utilisation_pct": 98.1
     }
   ],
 
@@ -105,6 +110,8 @@ Everything the map needs, pre-computed so the dashboard stays a dumb renderer.
 - Colour stations by `peak_projected_load_kw` (or per-slot with a time scrubber over
   `load_by_slot_kw`). Colour transformers by `utilisation_by_slot_pct` — that's the
   "is the grid getting hot?" signal.
+- Transformer loading is **kVA / rating** when `limit_basis` is `"kva"` (what heats the
+  windings), and kW / `capacity_kw` for transformers without a kVA rating.
 - Every `*_by_slot*` array has length `meta.slot_count`; index them by a vehicle's
   `time_slot`.
 - The load numbers are a **projection for visualisation** (each assigned car's rated

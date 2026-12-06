@@ -28,13 +28,16 @@ Agree on these EXACT field names. Do not rename them in your own code.
 | charger_power_kw    | float |                                    |
 | queue_length        | int   |                                    |
 | estimated_wait_time | float | minutes                            |
+| charger_power_factor | float | OPTIONAL (default 0.98) — power factor of the chargers' grid draw |
 
 ## Transformer (grid)
 | field                       | type  | notes |
 |-----------------------------|-------|-------|
 | transformer_id              | str   |       |
-| transformer_capacity_kw     | float |       |
-| current_transformer_load_kw | float |       |
+| transformer_capacity_kw     | float | legacy kW limit, used only when there is no kVA rating |
+| current_transformer_load_kw | float | baseline (non-EV) load |
+| transformer_rating_kva      | float? | OPTIONAL nameplate rating in kVA (IS 1180 sizes). When given, the engine limits **apparent power** |
+| baseline_power_factor       | float | OPTIONAL (default 0.90) — power factor of the baseline load |
 
 ## RouteInfo (traffic, via maps API) — one row per (vehicle, station) pair
 | field                                       | type   | notes      |
@@ -63,10 +66,16 @@ Agree on these EXACT field names. Do not rename them in your own code.
 | est_cost   | float |                       |
 
 ---
-### Two modelling notes
+### Modelling notes
 1. **transformer_id lives on BOTH Station (as a foreign key) and Transformer.**
    Your list puts it under grid params, but the engine also needs to know which
    station draws from which transformer — that link is the Station.transformer_id.
 2. **target_battery_percent is not in the base list but is needed**: without a
    target the engine cannot know how much energy each car wants, so it cannot
    compute cost, charge time, or feasibility. It defaults to 100 here.
+3. **Transformers are limited in kVA, not kW.** A transformer heats with its current,
+   which is proportional to apparent power S = sqrt(P^2 + Q^2), where Q = P * tan(acos(pf)).
+   With `transformer_rating_kva` set, the engine keeps
+   sqrt((P_base + P_ev)^2 + (Q_base + Q_ev)^2) <= rating in every slot, using
+   `baseline_power_factor` for the existing load and each station's `charger_power_factor`.
+   Without a rating it falls back to `transformer_capacity_kw - current_transformer_load_kw`.

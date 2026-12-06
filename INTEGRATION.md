@@ -27,7 +27,7 @@ None of this changes the `solve()` signature or any field name in `contracts/sch
 ### Person 1 — the C++ engine (`engine/`)  ✅ done & verified
 - `src/optimizer.cpp` is a real greedy, urgency-ordered, **grid-constrained** optimizer
   (priority queue by urgency; per-`transformer_id` load tracked **per time slot**, never
-  exceeding `transformer_capacity_kw`; charge power capped at
+  exceeding the kVA rating — or `transformer_capacity_kw` when no rating is given; charge power capped at
   `min(charger_power_kw, vehicle_max_charge_power_kw)`; unreachable stations skipped;
   cheapest `future_price_per_kwh` slot chosen). Deterministic, `O(N log N + N·M·S)`.
 - `bindings/bindings.cpp` exposes `solve(...)` as the `ev_engine` Python module — a **drop-in
